@@ -13,4 +13,3 @@
   if (!require(forecast)) {install.packages("forecast")}
   library(forecast)
   
-source("00_requirements.R")

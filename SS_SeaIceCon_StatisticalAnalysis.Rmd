@@ -14,8 +14,7 @@ The statistical test we will be conducting is a paired t-test in which we will l
 
 **Paired T-test**:
 
-Hypothesis:
-Null - There is no relationship between the average difference in sea ice concentration between Anv and Avi.
+Hypothesis: Null - There is no relationship between the average difference in sea ice concentration between Anv and Avi.
 
 Alternative - There is an average difference in sea ice concentration between Anv and Avi.
 
@@ -50,15 +49,11 @@ data <- data[!is.na(completed) & completed, ]
 data$Difference <- data$Avi - data$Anv
 
 head(data)
+View(data)
 
 t.test(data$Anv, data$Avi, paired = TRUE)
+
+plot(x = data$Year, y = data$Difference)
 ```
 
-**Analysis of the Results**:
-The test resulted in a t-value of -25.853 with 42 degrees of freedom and a p-value of less than 2.2 × 10^(-16). Since the p-value is below our significance level of 0.05, we reject the null hypothesis that the average difference between the two subregions is zero.nThe true mean different was around -19.51 which tells us that the Avian Islands had higher sea ice concentration than the Anvers Island. Also the 95% confidence interval ranged from -21.03 to -17.99 percentage points.
-
-
-
-
-
-
+**Analysis of the Results**: The test resulted in a t-value of -25.853 with 42 degrees of freedom and a p-value of less than 2.2 × 10\^(-16). Since the p-value is below our significance level of 0.05, we reject the null hypothesis that the average difference between the two subregions is zero.nThe true mean different was around -19.51 which tells us that the Avian Islands had higher sea ice concentration than the Anvers Island. Also the 95% confidence interval ranged from -21.03 to -17.99 percentage points.

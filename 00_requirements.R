@@ -13,3 +13,6 @@
   if (!require(forecast)) {install.packages("forecast")}
   library(forecast)
   
+  if (!require(patchwork)) {install.packages("patchwork")}
+  library(patchwork)
+  

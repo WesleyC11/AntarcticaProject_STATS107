@@ -219,8 +219,9 @@ JoinedWAPC <- left_join(seaicearea_subsetWAP %>% rename("Date" = "Date2"),
     season = ifelse(month_num %in% c(12, 1, 2), "Summer",
              ifelse(month_num %in% c(3, 4, 5), "Fall",
              ifelse(month_num %in% c(6, 7, 8), "Winter",
-             ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))))
-    
+             ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))),
+  year_num = year(Date))
+
 
 JoinedWAPC$season <- as.factor(JoinedWAPC$season)
 
@@ -247,8 +248,10 @@ summary(JoinedModel2)
 
 ##FINAL MULTIPLE LINEAR REGRESSION MODEL WITH GRAPH:*******
 ##Joined Model 3 considering actual seasonality in Antarica for surveyed time:
+
 JoinedModel3 <- lm(JoinedWAPC$Sea_ice_area ~ JoinedWAPC$season
-                   + JoinedWAPC$Mean_Temperature_C)
+                   + JoinedWAPC$Mean_Temperature_C
+                   + JoinedWAPC$year_num)
 
 summary(JoinedModel3)
 
@@ -258,9 +261,9 @@ plot(JoinedModel3)
 
 
 
-
-#Cool plot showcasing the relationships for the predictors in JoinedModel3:
-ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, y = Sea_ice_area,
+#P1 with Facet Wrapping:
+P1 <- ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, 
+                                    y = Sea_ice_area,
       color = season)) +
   geom_point(size = 2) +
   scale_color_manual(values = c(
@@ -274,7 +277,27 @@ ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, y = Sea_ice_area,
     x = "Monthly Mean Air Temperature (°C) ",
     y = "Monthly Sea Ice Area (km²)",
     color = "Season") +
+  facet_wrap(year_num ~ .) +
+  theme_bw()
+
+##P2 
+P2 <- ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, y = Sea_ice_area,
+  color = season)) +
+  geom_point(size = 2) +
+  scale_color_manual(values = c(
+    "Spring" = "green",
+    "Summer" = "gold",
+    "Fall" = "firebrick",
+    "Winter" = "blue")) +
+  labs(
+    title = "Monthly WAP Sea Ice Area vs. Mean Air Temperature, With Seasonality",
+    subtitle = "(1979 - 2023)",
+    x = "Monthly Mean Air Temperature (°C) ",
+    y = "Monthly Sea Ice Area (km²)",
+    color = "Season") +
   theme_classic()
+
+P1 + P2
 
 
 ##By increasing the specificity of the season instead of a simple 1-0 variable following the sun's warmer/cooler months, seasonality alone predicts almost 59% of the variance, while temperature alone predicts 66% of the variance. Together these variables account for 82% of the variation in sea ice changes! Residual plots indicate mostly linear relationship, not perfect.
@@ -310,7 +333,33 @@ axis(1, at = seq(0, 60, by = 2))
 
 ##Autocorrelation is present in residuals; the model does not account for strong correlation between consecutive months or annual patterns, hence the positive lag spikes at 1 lag and consistently every 12 lags (12, 24, 36, etc.) The residuals do not appear to be independent, and so the data from the JoinedModel3 linear regression model may be inaccurate to the true p-values and other correlational values given in the summary of the linear model. Time specific patterns are not fully addressed by model. This is a limitation of the model that this study is using, so must address this in the final report. 
 
+## Testing ocean versus air temperatures, 12/01/26
+weather$Date = as.Date(weather$Date, format = "%m/%d/%Y")
 
+testocean <- weather[weather$Date >= as.Date("1991-11-01") 
+                 & weather$Date <= as.Date("2023-12-01"), ]
+
+testoarea <- seaicearea_fixed[seaicearea_fixed$Date2 >= as.Date("1991-11-01") & seaicearea_fixed$Date2 <= as.Date("2023-12-01"), ]
+
+testoareaWAP <- testoarea[testoarea$Subregion == "WAP", c("Date2", "Sea_ice_area")]
+View(testoceanarea2)
+
+JoinedTestOcean <- left_join(testocean, testoareaWAP %>% rename("Date" = "Date2"), by = "Date") %>%
+  mutate(
+  month_num  = month(Date),
+  season = ifelse(month_num %in% c(12, 1, 2), "Summer",
+                  ifelse(month_num %in% c(3, 4, 5), "Fall",
+                  ifelse(month_num %in% c(6, 7, 8), "Winter",
+                  ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))),
+  year_num = year(Date))
+
+View(JoinedTestOcean)
+
+plot(x = JoinedTestOcean$Mean_Sea_Surface_Temperature_C, 
+     y = JoinedTestOcean$Sea_ice_area)
+
+plot(x = JoinedTestOcean$Mean_Temperature_C, 
+     y = JoinedTestOcean$Sea_ice_area)
 
 #Things to include in final report:
 #1. Ggplot that shows negative relationship between sea ice and temp

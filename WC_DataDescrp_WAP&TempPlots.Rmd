@@ -1,20 +1,19 @@
 ---
 title: "Data Description Section & WAP Region vs. Monthly Antarctic Temps"
 author: "Wesley W. Cross"
-date: "Due Nov 6th"
-output: html_document
+date: "Due December 4th"
+output:
+  pdf_document: default
+  html_document: default
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 options(scipen = 999)
-library(lubridate)
-library(tidyverse)
+source("00_requirements.R")
 ```
 
-**Note to myself: Update the README of all files and don't forget to put PDF of final report in the repository before submission!**
-
-## Data Description Section for Report
+## Data Description Section for Report (Part 1)
 
 Investigating this question first requires a baseline understanding of how much air and ocean temperatures have changed on average in the Antarctic, due to increasing greenhouse gas concentrations in the atmosphere. It also requires an understanding of historical and current sea ice concentrations, sea ice area, and surveying several Antarctic sites to determine whether the effects of climate change are likely widespread or localized on the continent. The data chosen to consider these factors is taken from an NSF LTER (Long Term Ecological Research) site located on Anvers Island, directly off the western coast of the mainland Antarctic Peninsula, known as Palmer Station Antarctica LTER. Scientists at this site have been collecting weather data and sea ice changes for more than 40 years throughout the Western Antarctic Peninsular region, and per NSF requirements, all data collected must be routinely updated and published online freely through the Environmental Data Initiative (EDI) portal. Only an account with EDI is required to examine Palmer Station's data set information, collection information, and download the ".csv" files of various data tables. The citations and links to the data sets used for this preliminary report are included below, as all come from Palmer Station's EDI portal site:
 
@@ -57,7 +56,7 @@ summary(another_sum$Mean_sea_ice_conc)
 length(another_sum$Mean_sea_ice_conc)
 ```
 
-## Making of WAP Sea Ice Area and Avg. Temps Plots:
+## Making of WAP Sea Ice Area, Temps Plots, and Models (Part 2):
 
 ```{r}
 ##First, the cleaned .csv files are read into the global environment:
@@ -77,9 +76,6 @@ weather_subset <- weather[, c("Date", "Mean_Temperature_C")]
 View(weather_subset)
 
 weather_subset$Date = as.Date(weather_subset$Date, format = "%m/%d/%Y")
-
-weathergooddates <- weather_subset[weather_subset$Date >= as.Date("1979-01-01") & weather_subset$Date <= as.Date("2023-12-01"), ]
-
 
 weathergooddates <- weather_subset[
   weather_subset$Date >= as.Date("1979-01-01") &
@@ -121,10 +117,14 @@ plot(weathergooddates$Date, weathergooddates$Mean_Temperature_C,
 abline(lm(weathergooddates$Mean_Temperature_C ~ weathergooddates$Date), col = "black", lwd = 2)
 
 weathermodel <- lm(weathergooddates$Mean_Temperature_C ~ weathergooddates$Date)
+summary(weathermodel)
 weathermodel$fitted.values
 weathermodel$coefficients
 length(weathermodel$fitted.values)
 weathermodel$fitted.values[526] - weathermodel$fitted.values[1]
+
+
+
 
 ## Looks like by using the linear model to fit a trendline to the temperature data over time, the slope of the trendline is positive, indicating temperatures are increasing on average over the time surveyed. The fitted.values seciton of the linear model gives the values of the trendline, with the difference between the first and last value of the model being positive 1.06°C, meaning that on average over the time surveyed, temperatures have increased by 1.06°C. 
 
@@ -141,8 +141,8 @@ plot(seaicearea_subsetWAP$Date2, seaicearea_subsetWAP$Sea_ice_area,
 
 abline(lm(seaicearea_subsetWAP$Sea_ice_area ~ seaicearea_subsetWAP$Date2), col = "black", lwd = 2)
 
-WAPareamodel <- lm(seaicearea_subsetWAP$Sea_ice_area
-                   ~ seaicearea_subsetWAP$Date2)
+WAPareamodel <- lm(seaicearea_subsetWAP$Sea_ice_area ~ seaicearea_subsetWAP$Date2)
+summary(WAPareamodel)
 
 WAPareamodel$coefficients
 WAPareamodel$fitted.values
@@ -151,4 +151,253 @@ WAPareamodel$fitted.values[538] - WAPareamodel$fitted.values[1]
 
 
 ##Here using the same approach of a linear model, it appears that the slope of the trend line is -4.812, indicating a negative relationship between time and the amount of sea ice in the WAP region. Furthermore, by subracting the last and first value of the trendline, we can see the average amount of sea ice area has decreased by -78,942.7 km² over the years surveyed. 
+
+
+
+
+
+#-----------------------ANALYSIS OF ABOVE TRENDS (11/28)-----------------------
+
+
+
+
+##I would like to start by including windspeed and other climate variables from the weather dataset in my multiple linear regresssion. However, many climate variables were not recorded (like wind, precipitaiton, etc.) until a few months into 1989. This will take off ~10 years of air temp and sea ice data, but we'll see if it explain enough variation in the model to be worth it in the final model I will post to the final report. Simple seasonality is used here corresponding to Middnight Sun and Polar Night fluctuations just to make this work:
+
+weather$Date = as.Date(weather$Date, format = "%m/%d/%Y")
+
+testc <- weather[weather$Date >= as.Date("1989-04-01") 
+                & weather$Date <= as.Date("2023-12-01"), ]
+
+testarea <- seaicearea_fixed[seaicearea_fixed$Date2
+            >= as.Date("1989-04-01") & seaicearea_fixed$Date2 <= as.Date("2023-12-01"), ]
+testarea2 <- testarea[testarea$Subregion == "WAP", c("Date2", "Sea_ice_area")]
+View(testarea2)
+
+JoinedTest <- left_join(testc, testarea2 %>% rename("Date" = "Date2"), 
+                        by = "Date") %>%
+  mutate(
+    month_num  = month(Date),
+    sun_presence = ifelse(month_num %in% c(4,5,6,7,8,9), 0, 1))
+
+View(JoinedTest)
+
+
+TestModel <- lm(JoinedTest$Sea_ice_area ~ JoinedTest$Mean_Temperature_C)
+summary(TestModel)
+
+ 
+##In this TestModel, it appears that mean air temperature alone explains aroud 68% of the variance in sea ice area, with an extremely low p-value, indicating significant relationship between the two and air temp explains over half the variation observed in sea ice over the 35 years observed. Further model building below, multiple linear regression to determine what variables are affecting sea ice area changes, with only variables with a low p-value and at least more than 5% of the variation explained:
+
+
+TestModelMulti <- lm(JoinedTest$Sea_ice_area ~ JoinedTest$sun_presence 
+                     + JoinedTest$Mean_Sea_Surface_Temperature_C
+                     + JoinedTest$Mean_Temperature_C
+                     + JoinedTest$Mean_Windspeed_knots
+                     + JoinedTest$Mean_Precipitation_mm)
+
+summary(TestModelMulti)
+
+
+##WHAT THE MODEL AND SWITCHING OUT SEVERAL VARIALBLES TELLS ME:
+#After attemping several combinations in the linear model with seasonality, sea surface temp, air temp, mean precipitation, and windspeed, it appears that mean precipitation and windspeed are significant predictors in terms of the low p-value, however in concert with the other predictors, explains 1% or less of the variation in the data. On the other hand, sea surface temp paired with seasonality explains around 60% of the variation in the data and are significant predictors. Furthermore, around 75% of the variation is explained by air temp and seasonality alone, and when adding ocean temperatures, this only increases the explanation in the variation by 3%. With all this in mind, it seems air temperature and seasonality are the strongest two predictors of sea ice variation in the region, and so cutting off 10 years of data to accomodate further climate variables for only 1-3% increase in variation does not seem worth it to me. Will keep normal 1979 to 2023 air temp and sea ice area data with seasonlality, and will not include other climate variables. Sea surface temperature explains only 3% more variation when paired with air temps and seasonality, and so likely due to high correlation between the two variables, will not be included in the model since air temp is a stronger predictor overall (75% already explained with air/seasonality alone). Seasonality accounts for about a 7% increase in explanation so will keep.
+
+
+
+
+
+##End of determining significant predictors, redoing graph analysis!:-----
+
+## Start by left Join in R to combine the linear models made by graphs, since only will consider a more detailed seasonality variable instead of sun presence (full seasons) and air temp which was already subsetted:
+
+## First simple linear regression model with no time analysis:
+
+JoinedWAPC <- left_join(seaicearea_subsetWAP %>% rename("Date" = "Date2"),
+          weathergooddates,
+          by = "Date") %>%
+  mutate(
+    month_num  = month(Date),
+    season = ifelse(month_num %in% c(12, 1, 2), "Summer",
+             ifelse(month_num %in% c(3, 4, 5), "Fall",
+             ifelse(month_num %in% c(6, 7, 8), "Winter",
+             ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))),
+  year_num = year(Date))
+
+
+JoinedWAPC$season <- as.factor(JoinedWAPC$season)
+
+
+#Seasons of the Southern Hemisphere included, important to note that during Fall/Winter, nighttime can be up to 21 hours a day. Summer/Spring, daytime hours can be up to 21 hours in a single day.
+
+##JoinedWAPC includes seasonality, sea ice area and corresponding temperature for 540 months between 1979 and 2023, now to investigate model:
+JoinedModel1 <- lm(JoinedWAPC$Sea_ice_area ~ JoinedWAPC$Mean_Temperature_C)
+
+summary(JoinedModel1)
+
+#Muliple R-squared: 0.6622 amount of variation explained by air temp alone.
+
+
+##Multiple linear regression model with adding time:
+JoinedModel2 <- lm(JoinedWAPC$Sea_ice_area ~ JoinedWAPC$Mean_Temperature_C +
+                     JoinedWAPC$Date)
+
+summary(JoinedModel2)
+
+
+#Adjusted R-squared: 0.6662
+#Square rooting the adjusted R square value gives the linear regressions correlation between the variables and the y variable?
+
+##FINAL MULTIPLE LINEAR REGRESSION MODEL WITH GRAPH:*******
+##Joined Model 3 considering actual seasonality in Antarica for surveyed time:
+
+JoinedModel3 <- lm(JoinedWAPC$Sea_ice_area ~ JoinedWAPC$season
+                   + JoinedWAPC$Mean_Temperature_C
+                   + JoinedWAPC$year_num)
+
+summary(JoinedModel3)
+
+
+par(mfrow = c(2, 2))
+plot(JoinedModel3)
+
+
+
+#P1 with Facet Wrapping:
+P1 <- ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, 
+                                    y = Sea_ice_area,
+      color = season)) +
+  geom_point(size = 2) +
+  scale_color_manual(values = c(
+    "Spring" = "green",
+    "Summer" = "gold",
+    "Fall" = "firebrick",
+    "Winter" = "blue")) +
+  labs(
+    title = "Monthly WAP Sea Ice Area vs. Mean Air Temperature, With Seasonality",
+    subtitle = "(1979 - 2023)",
+    x = "Monthly Mean Air Temperature (°C) ",
+    y = "Monthly Sea Ice Area (km²)",
+    color = "Season") +
+  facet_wrap(year_num ~ .) +
+  theme_bw()
+
+##P2 
+P2 <- ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, y = Sea_ice_area,
+  color = season)) +
+  geom_point(size = 2) +
+  scale_color_manual(values = c(
+    "Spring" = "green",
+    "Summer" = "gold",
+    "Fall" = "firebrick",
+    "Winter" = "blue")) +
+  labs(
+    title = "Monthly WAP Sea Ice Area vs. Mean Air Temperature, With Seasonality",
+    subtitle = "(1979 - 2023)",
+    x = "Monthly Mean Air Temperature (°C) ",
+    y = "Monthly Sea Ice Area (km²)",
+    color = "Season") +
+  theme_classic()
+
+P1 + P2
+
+
+##By increasing the specificity of the season instead of a simple 1-0 variable following the sun's warmer/cooler months, seasonality alone predicts almost 59% of the variance, while temperature alone predicts 66% of the variance. Together these variables account for 82% of the variation in sea ice changes! Residual plots indicate mostly linear relationship, not perfect.
+
+
+
+
+##End to Linear Model tests, OTHER important correlational tests besides lm():
+---------------------------------
+
+##Attempt to use a Spearman correlation test between the variables:
+
+
+cor.test(JoinedWAPC$Sea_ice_area, JoinedWAPC$Mean_Temperature_C, 
+         method = "spearman", exact = FALSE)
+
+#Using the Spearman correlation test above, we establish that the p-value is less than 2.2e-16, so there is strong significance between the predictor and response variable. The rho, or the Spearman correlation coefficient, shows a -0.76, meaning that these variables share a strongly negative correlation as the value is negative and very close to negative 1. No causation proven, only strong support for correlation between the values, and so temperature is a strong statistical predictor of sea ice variability, suggesting that temperature varitability is an important factor when considering changes in sea ice area. 
+
+
+vif(JoinedModel3)
+
+#Adjusted GVIF values are 1.18 and 1.64, indicating multicollinearity is not a concern for the model, as the two predictor variables do not appear highly correlated with each other and so the linear model output should not be skewed.
+
+
+#Look into ACF plots:
+
+Acf(residuals(JoinedModel3),
+    lag.max = 60, 
+    main = "ACF of WAP Sea Ice Area Linear Regression Residuals",
+    xaxt = "n")
+
+axis(1, at = seq(0, 60, by = 2))
+
+##Autocorrelation is present in residuals; the model does not account for strong correlation between consecutive months or annual patterns, hence the positive lag spikes at 1 lag and consistently every 12 lags (12, 24, 36, etc.) The residuals do not appear to be independent, and so the data from the JoinedModel3 linear regression model may be inaccurate to the true p-values and other correlational values given in the summary of the linear model. Time specific patterns are not fully addressed by model. This is a limitation of the model that this study is using, so must address this in the final report. 
+
+## Testing ocean versus air temperatures, 12/01/26
+weather$Date = as.Date(weather$Date, format = "%m/%d/%Y")
+
+testocean <- weather[weather$Date >= as.Date("1991-11-01") 
+                 & weather$Date <= as.Date("2023-12-01"), ]
+
+testoarea <- seaicearea_fixed[seaicearea_fixed$Date2 >= as.Date("1991-11-01") & seaicearea_fixed$Date2 <= as.Date("2023-12-01"), ]
+
+testoareaWAP <- testoarea[testoarea$Subregion == "WAP", c("Date2", "Sea_ice_area")]
+View(testoceanarea2)
+
+JoinedTestOcean <- left_join(testocean, testoareaWAP %>% rename("Date" = "Date2"), by = "Date") %>%
+  mutate(
+  month_num  = month(Date),
+  season = ifelse(month_num %in% c(12, 1, 2), "Summer",
+                  ifelse(month_num %in% c(3, 4, 5), "Fall",
+                  ifelse(month_num %in% c(6, 7, 8), "Winter",
+                  ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))),
+  year_num = year(Date))
+
+View(JoinedTestOcean)
+
+plot(x = JoinedTestOcean$Mean_Sea_Surface_Temperature_C, 
+     y = JoinedTestOcean$Sea_ice_area)
+
+plot(x = JoinedTestOcean$Mean_Temperature_C, 
+     y = JoinedTestOcean$Sea_ice_area)
+
+#Things to include in final report:
+#1. Ggplot that shows negative relationship between sea ice and temp
+#2. JoinedModel3 and Residual Plots of the Model
+#3. Spearman and VIF data tables
+#4. ACF Plots at the End
 ```
+
+## Analysis Section of Final Report (Part 3):
+
+When considering Figures 3 and 4 above, which visualize the changes over time in air temperature and sea ice in the WAP separately, it is beneficial to start analyzing these variables by first visualizing the relationship between air temperatures and sea ice area directly. The following visualization in Figure 9 depicts the graph of the conjoined variables (monthly sea ice area in the WAP vs. monthly mean temperatures), with each data point being color-coded to match the season the month corresponds to (for all months from 1979-2023). As a note, Antarctica lies within the Southern Hemisphere of the planet, and so the seasons the continent experiences are in the opposite months to our own seasons in the Northern Hemisphere. For example, Antarctica experiences its summer from December to February, while winter ranges from June to August. Due to the Earth's tilt and its location on the Earth, the Antarctic Peninsula experiences strong seasonal variations in daylight/nighttime hours. During the Summer/Spring seasons, daylight hours can extend up to 19-21 hours of sun on some days (Midnight Sun), while during the Fall/Winter seasons, nighttime can extend for up to 19-21 hours on some days (Polar Night), and so seasonality was seen as important to include along with air temperatures when creating Figure 9.
+
+```{r}
+#INSERT GGPLOT GRAPH HERE WHEN ADDING ALL THIS TO THE FINAL REPORT!
+```
+
+When looking at the relationship in Figure 9, it appears that mean air temperature and sea ice area have a somewhat linear, negative relationship between them (where higher air temperatures correspond to lower sea ice areas), with the lowest sea ice areas being recorded in the Summer/Fall months and the highest sea ice areas recorded in the Winter/Spring months. However, this graph also notes that the Summer/Fall months have a smaller range of mean temperatures (with sea ice area hovering around 200,000 km² or less in these months), compared to the Winter/Spring months, which appear to have a much greater variation in temperature and corresponding sea ice areas.
+
+With this relationship graphed, this study chose to run a multiple linear regression model with sea ice area as the response variable, and after testing several different climate variables as standalone predictors or with other predictors (wind speed, precipitation, pressure, sea surface temperature), some of these climate variables were found to be significant but only increased the Adjusted R² Value by 1-3% overall. By cutting off \~10 years of the data to accomodate these extra climate variables (as these numbers did not become collected until 1989) for only a 1-3% increase in explained variance, this study found that despite some having a low p-value, it was not worth including in the final linear model. Surprisingly, sea surface temperature explained only 3% more variation when paired with air temperatures and simple 1-0 seasonality (with warmer months being 1 and colder months being 0), and so may be due to high correlation/overlap between the other two variables, and so will not be included in the final model.
+
+The final linear model, outlined below in Figure 10, maintained the previous 1979-2023 sea ice area data, with mean air temperature and seasonality as the only two predictor variables. The simple 1-0 seasonality that was used to intially test significant predictors was expanded to include all of the named seasons (3 months correspond to one season) as factor variables in the final data table, and this predictor along with air temperatures together explained 82.5% of the variation in sea ice area for the time surveyed (Adjusted R² Value). Seasonality alone predicts almost 59% of the variance, while temperature alone predicts 66% of the variance, and together these variables account for 82.5% of the variation in sea ice changes, both with significantly low p-values and appear to be strong predictors.
+
+```{r}
+#Insert JoinedModel3 summary here as cat(Figure 10) and the Residual Plots
+```
+
+When looking at the residual plots for the linear model in Figure 10 above, in the Residuals vs. Fitted and Scale-Location graphs, the residual data points are not completely randomly distributed on either side of the red fitted lines (with the lines not being perfectly straight), which suggests that the relationship between the model variables isn't completely linear and has some unequal variance. The Q-Q Residuals plot demonstrates that most of the residuals fall onto the line and are mostly normally distributed except at the far ends of the data. The Residuals vs. Leverage plot demonstrates that most of the residuals do not have high leverage, however there are several outliers (such as 33 and 105) that do contain high leverage on the model and that can impact the model interpretations. Overall, the model described above captures some of the relationship in the data, but with some residuals having higher leverage, unequal variance and unequal distribution of residuals around a nonstraight linear fit, the model is not a a strong statistical representation of the variables in the data. These residual plots are meant to illustrate limitations of the linear model fit and indicate not all variability in the data is accounted for.
+
+With these limitations in mind, the next step was to measure the actual correlation between mean air temperature and sea ice area changes in the WAP, which are show in Figure 11. Because the relationship between these variables may not be linear, and the normality of the data is unknown and contains some outliers from the residual plots, a Spearman correlation test was used with mean temperature as the predictor and sea ice area as the response for 1979-2023. The output establishes a p-value less than 2.2e-16, so there is strong evidence of a relationship between the predictor and response variable. The rho, or the Spearman correlation coefficient, shows a -0.76, meaning that these variables share a strongly negative correlation, as the rho is negative and very close to -1. This demonstrates strong support for a negative correlation between the values, and so air temperature appears to be a strong statistical predictor of sea ice variability, suggesting that temperature changes is an important factor when considering changes in sea ice area in the WAP. Furthermore, a Variance Inflation Factor test was also run in Figure 11 to determine if the two predictors chosen were highly correlated with each other (multicollinearity), which could make the coefficient values recorded above less reliable. However, when looking at the adjusted GVIF value on the far right column, each predictor has a GVIF of 1.18 or 1.64, which suggests very low multicollinearity and so each variable has an individual effect on the linear model outcome. These tests are meant to supplement the outcome of the model above.
+
+```{r}
+##Spearman and VIF data tables go here! use the cat()
+```
+
+Lastly, an Autocorrelation Function Plot (ACF Plot) was also generated using the same linear model outlined in Figure 9, with the plot below in Figure 12. This plot is meant to determine how strongly the residuals are correlated to their own values in the time-series data. The X-axis labeled "Lag" is meant to represent the number of months away from a chosen month's residual data point, while the ACF on the Y-axis measures how strongly the chosen month correlates to a future month based on the lag, with 60 months (5 years) of correlation data on the graph and the blue lines indicating 95% confidence limit for autocorrelation. This graph is demonstrating several bars that extend past the 95% confidence limit, meaning there is some autocorrelation with the residuals. There appears to be positive autocorrelation every 12 months from a data point, which is expected since the same time each year should be auto-correlated since it would be the same month/season and should have similar sea ice levels. Negative autocorrelation is also noted which corresponds to opposite season months, and values tend to decrease in autocorrelation as time goes on from a residual point, however the residuals do not appear to be mostly independent, and so the data from the linear regression model may be inaccurate to the outputs given in the summary of the linear model. Time specific patterns are not fully addressed by model, and so this reduces the statistical power of the model, where some patterns are not included.
+
+```{r}
+#Insert the ACF plot here! Label figure!
+```
+
+Through the linear model, Spearman correlation, and VIF tests, it appears mean monthly temperature has a strong negative correlation with monthly sea ice levels, and air temperature/seasonality are strong predictors of WAP sea ice levels. However, the ACF and Residuals Plots of the linear model display its limitations, due to autocorrelation between the residuals and residual violations of regression assumptions, and so its outcomes should not be viewed as definitive or perfectly represent sea ice area changes in the region.

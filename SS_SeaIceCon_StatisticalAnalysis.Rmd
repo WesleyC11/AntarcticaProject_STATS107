@@ -1,0 +1,64 @@
+---
+title: "Statistical Analysis of Sea Ice Concentration"
+output: html_document
+date: "2026-12-03"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+We looked at the concentration of sea ice changing throughout the years in two sub regions of Antarctica and through this statistical analysis we want to see whether there is a statistically significant difference in sea ice concentration between Anvers Island and Avian Island and how does this difference change over time?
+
+The statistical test we will be conducting is a paired t-test in which we will look at the average difference in annual sea ice concentration.
+
+**Paired T-test**:
+
+Hypothesis:
+Null - There is no relationship between the average difference in sea ice concentration between Anv and Avi.
+
+Alternative - There is an average difference in sea ice concentration between Anv and Avi.
+
+```{r}
+sea_ice <- read.csv("SeaIceConc_Clean.csv")
+sea_ice <- subset(sea_ice, Subregion %in% c("Anv", "Avi"))
+
+yearly <- with(sea_ice,
+  tapply(Mean_sea_ice_conc,
+         list(Year, Subregion),
+         mean, na.rm = TRUE)
+)
+
+months <- with(sea_ice,
+  tapply(!is.na(Mean_sea_ice_conc),
+         list(Year, Subregion),
+         sum)
+)
+
+completed <- months[, "Anv"] == 12 &
+            months[, "Avi"] == 12
+
+data <- data.frame(
+  Year = as.numeric(rownames(yearly)),
+  Anv = yearly[, "Anv"],
+  Avi = yearly[, "Avi"]
+)
+
+data <- data[!is.na(completed) & completed, ]
+
+#IMPORTANT - difference
+data$Difference <- data$Avi - data$Anv
+
+head(data)
+
+t.test(data$Anv, data$Avi, paired = TRUE)
+```
+
+**Analysis of the Results**:
+The test resulted in a t-value of -25.853 with 42 degrees of freedom and a p-value of less than 2.2 × 10^(-16). Since the p-value is below our significance level of 0.05, we reject the null hypothesis that the average difference between the two subregions is zero.nThe true mean different was around -19.51 which tells us that the Avian Islands had higher sea ice concentration than the Anvers Island. Also the 95% confidence interval ranged from -21.03 to -17.99 percentage points.
+
+
+
+
+
+

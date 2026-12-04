@@ -61,8 +61,6 @@ TRENDLINEADDER <- function(model, x) {
 
 ```
 
-
-
 ## Graph 1: Mean Sea Surface Temperature (SST) vs. Time
 
 ```{r}
@@ -124,6 +122,7 @@ summary(CONCmod)$coefficients
 
 
 ```
+
 ## Graph 4: Sea Surface Temperature vs. Sea Ice Area and Concentration
 
 ```{r}
@@ -163,8 +162,6 @@ SSTBOTHmod  <- lm(MseaSurfaceTemp ~ SIA + SIC, data = SSTBOTHdata)
 summary(SSTBOTHmod)
 
 ```
-
-
 
 ##Spearman and VIF functions
 

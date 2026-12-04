@@ -116,111 +116,89 @@ Figure 6 above compares yearly average sea ice concentration in two Antarctic su
 
 ### Figures 7, 8, and 9: Exploring Ocean Temperatures and Sea Ice Concentrations
 
-REPLACE CODE WITH PHOTOS OF GRAPHS AND REDUCE WRITING!
+![](images/clipboard-1368534145.png)
 
-Figure 6 below analyzes the monthly ocean temperatures at Palmer Station vs. Time, again including a linear regression trend line to highlight the relationship between the variables. Using the same "fitted.values" approach for the linear regression, the difference between the first and last value in the fitted line is +0.10°C, indicating that sea surface temperatures have not increased as quickly over the time measured compared to air temperatures at Palmer Station. Sea surface temperatures have increased over the analyzed time, however slightly, due to increasing climate change.
+Figure 7 above analyzes the monthly sea surface temperatures at Palmer Station vs. Time, again including a linear regression trend line to highlight the relationship between the variables. Using the same "fitted.values" approach for the linear regression, the difference between the first and last value in the fitted line is +0.10°C, indicating that sea surface temperatures have not increased as quickly over the time measured compared to air temperatures at Palmer Station. Sea surface temperatures have increased over the analyzed time, however the range of ocean temperatures is small, only from -2°C to 2°C on this graph. Likely due to the higher specific heat of water, making it resistant to temperature changes.
 
-Figure 7 below analyzes the relationship between sea surface temperatures and the total sea ice area measured for the WAP region for all months designated in the subtitle of the plot. This graph highlights the strong negative correlation between sea surface temperature and changes in sea ice, as months that had colder ocean temps also had the highest measured sea ice area for the WAP region. Months that had warmer recorded sea temperatures consequently had the lowest monthly sea ice areas on record. Both air and ocean temperatures have a negative effect on sea ice area, with many overlapping dots recording sea ice area as less than 20,000 km².
+![](images/clipboard-3658233391.png)
 
-Figure 8 below analyzes the relationship between sea surface temperatures and sea ice concentration for Anvers Island (200 X 200 km area) for all months designated in the subtitle of the plot. As in actual recorded sea ice area (km²), sea ice concentration also has a strong negative relationship with sea surface temperatures. Sea ice concentration only goes down with increasing sea surface temperatures, indicating the strong effect ocean and air temperatures have on changing ice concentrations in Antarctica. As in the previous figures, extremely low sea ice concentrations are recorded as ocean temperatures increase, and the broad distribution of values indicates seasonality is not a factor, as we would expect seasonality to keep the values in a rising/falling region of the graph, not start so high and drop to record low numbers.
-
-```{r, fig.pos="H", out.width="80%", fig.align="center", echo=FALSE}
-weatherClean <- data.frame(
-  Date = as.Date(weather$Date, format = "%m/%d/%Y"),
-  surfaceTemp = weather$Mean_Temperature_C,
-  MseaSurfaceTemp = weather$Mean_Sea_Surface_Temperature_C)
-
-areaFiltered <- subset(seaicearea, Subregion == "WAP")
-SSIclean <- data.frame(
-  Date = as.Date(paste(areaFiltered$Year, areaFiltered$Month, "01", sep = "-"),
-                 format = "%Y-%m-%d"),
-  SIA = areaFiltered$Sea_ice_area)
-
-SSIfiltered <- subset(seaiceconc, Subregion == "Anv")
-SIAfiltered <- data.frame(
-  Date = as.Date(paste(SSIfiltered$Year, SSIfiltered$Month, "01", sep = "-"),
-                 format = "%Y-%m-%d"),
-  SIA = SSIfiltered$Mean_sea_ice_conc)
-projectData <- weatherClean
-projectData$SIA <- as.numeric(
-  SSIclean$SIA[match(weatherClean$Date, SSIclean$Date)])
-projectData$SIA <- as.numeric(
-  SIAfiltered$SIA[match(weatherClean$Date, SIAfiltered$Date)])
-
-##Helper functions for plotting:
-
-TITLEADDER <- function(title, subtitle) {
-  title(main = title, adj = 0, line = 2.2, cex.main = 1.2)
-  mtext(subtitle, side = 3, adj = 0, line = 0.8, cex = 0.9, col = "grey30")
-}
-TRENDLINEADDER <- function(model, x) {
-  xs <- seq(min(x), max(x), length.out = 200)
-  newd <- data.frame(xs)
-  names(newd) <- names(model$model)[2]
-  pr <- predict(model, newdata = newd, interval = "confidence")
-  polygon(c(xs, rev(xs)), c(pr[, "lwr"], rev(pr[, "upr"])),
-          col = adjustcolor("grey50", alpha.f = 0.3), border = NA)
-  lines(xs, pr[, "fit"], col = "black", lwd = 2)
-}
-
-##Graph 1: Mean Sea Surface Temperature at Palmer Station (SST) vs. Time
-
-
-SSTdata <- subset(projectData, !is.na(Date) & !is.na(MseaSurfaceTemp))
-TIMEdata <- lm(MseaSurfaceTemp ~ Date, data = SSTdata)
-
-par(mar = c(4.5, 4.5, 5, 1))
-plot(SSTdata$Date, SSTdata$MseaSurfaceTemp, type = "l",
-     col = "darkcyan", lwd = 1.2,
-     xlab = "Year", ylab = "Mean Sea Surface Temperature (°C)")
-abline(TIMEdata, col = "black", lty = 2, lwd = 2)
-TITLEADDER("Fig 6: Monthly Mean Sea Surface Temperature at Palmer vs. Time", "1978-11-01 to 2024-04-01")
-
-##Graph 2: Surface Temperature (Palmer) vs. Sea Ice Area (WAP)
-
-TEMPdata <- subset(projectData, !is.na(surfaceTemp) & !is.na(SIA))
-TEMPmod <- lm(surfaceTemp ~ SIA, data = TEMPdata)
-
-
-par(mar = c(4.5, 4.5, 5, 1))
-plot(TEMPdata$SIA, TEMPdata$surfaceTemp, type = "n",
-     xlab = "Monthly Sea Ice Area (km²)",
-     ylab = "Monthly Mean Surface Temperature (°C)")
-points(TEMPdata$SIA, TEMPdata$surfaceTemp, pch = 16, col = adjustcolor("purple", alpha.f = 0.6))
-TRENDLINEADDER(TEMPmod,TEMPdata$SIA)
-TITLEADDER("Fig 7: Sea Surface Temp vs. Sea Ice of WAP Region","1978-11-01 to 2024-04-01")
-
-##Graph 3: Surface Temperature vs. Sea Ice Concentration (Anvers Island)
-
-CONCdata <- subset(projectData, !is.na(surfaceTemp) & !is.na(SIA))
-CONCmod <- lm(surfaceTemp ~ SIA, data = CONCdata)
-
-par(mar = c(4.5, 4.5, 5, 1))
-plot(CONCdata$SIA, CONCdata$surfaceTemp, type = "n",
-     xlab = "Mean Sea Ice Concentration (%)",
-     ylab = "Monthly Mean Surface Temperature (°C)")
-points(CONCdata$SIA, CONCdata$surfaceTemp,pch = 16, col = adjustcolor("purple", alpha.f = 0.6))
-TRENDLINEADDER(CONCmod,CONCdata$SIA)
-TITLEADDER("Fig 8: Sea Surface Temp vs. Sea Ice Conc (Anvers Island)", "1978-11-01 to 2024-04-01")
-```
-
-Together, these six visualizations highlight that air and ocean temperatures have been increasing measurably over the analyzed time due to anthropogenic greenhouse gas release, and these increases have a substantial effect on the sea ice area and concentration for the WAP region. It appears that sea ice concentrations for parts of the region have dropped to their lowest recorded levels (less than 10-20% in some cases) and sea ice loss in the region is akin to roughly the size of Panama. Seasonality is strong in Antarctica due to \~6 months of light and \~6 months of darkness out of the year due to its position on the Earth, however, as the linear models show, seasonality is not the explanation for these changes, as sea ice levels are hitting record low levels instead of fluctuating with the season each year; instead, an overall decrease each year is observed.
+Figure 8 above analyzes the relationship between sea surface temperatures and the total sea ice area measured for the WAP region for all months designated in the subtitle. This graph highlights a negative correlation between sea surface temperature and changes in sea ice, as months that had colder ocean temps also had the highest measured sea ice area for the WAP region. However it's also important to note that unlike air temperatures, sea temperatures have a more L shaped curve, where at about -1°C and higher, the amount of sea ice does not change as much as the decrease we see on the left side of the -1°C mark. Sea ice area appears to level out and fluctuate more predictably despite the ocean temperature increasing by a few degrees. Figure 9 analyzes the relationship between sea surface temperatures and sea ice concentration for Anvers Island (200 X 200 km area) for all months designated in the subtitle. Sea ice concentration also has a negative relationship with sea surface temperatures. It also appears that extremely low sea ice concentrations are recorded as ocean temperatures increase, with a stark downward slope at the start of the graph from -2°C to -1°C, suggesting that sea ice is more sensitive to this 1 degree change in ocean temperature than degree changes in air temperature, however like in Figure 8, sea ice area levels out again as ocean temps increase, with suggests that between -2°C and -1°C is a critical point where sea ice becomes more vulnerable to a warmer ocean before stabilizing again.
 
 ## FURTHER ANALYSIS AND MODELING
 
+### Relationship Between Sea Ice and Air Temperatures
+
+To understand the strength of the seemingly-linear relationship shown in Figure 5, this study chose to run a multiple linear regression model with sea ice area as the response variable, and after testing several different climate variables as standalone predictors or with other predictors (wind speed, precipitation, pressure), some of these climate variables were found to be significant but only increased the Adjusted R² Value by 1-3% overall. By cutting off \~10 years of the data to accomodate these extra climate variables (as these numbers did not become collected until 1989), the low gain did not seem to justify losing more time data. The final linear model, outlined below in Figure 10, maintained the previously used 1979-2023 sea ice area data, with monthly mean air temperature, seasonality, and the year number as the only three predictor variables. These together explained 83% of the variation in sea ice area for the time surveyed (Adjusted R² Value). Seasonality alone predicts almost 59% of the variance, while temperature alone predicts 66% of the variance, and together with year account for 83% of the variation in sea ice changes, with all predictors having extremely low p-values and appear to be strong predictors of sea ice changes. It is also important to note that when looking at the Estimate column for year number as a predictor, this model is showing that -948.4 km² of sea ice area is being lost on average over the time surveyed with this model, with mean temperature also having a negative relationship with the sea ice changes. Furthermore, a Spearman correlation is included at the end of Figure 10 between sea ice area and mean temperature, which establishes that the p-value is less than 2.2e-16, so there is strong significance between the predictor and response variable. The rho, or the Spearman correlation coefficient, shows a -0.76, meaning that these variables share a strongly negative correlation as the value is negative and very close to negative 1. No causation is proven by these tests, only strong support for a negative correlation between the values, and so temperature variability is an important factor when considering changes in sea ice area.
+
+**Figure 10: Linear Model of Sea Ice Area and Spearman Correlation for Sea Ice/Air Temps:**
+
+```{r, echo = FALSE}
+##First, the cleaned .csv files are read into the global environment:
+weather <- read.csv("Monthly_Weather_Clean.csv")
+seaicearea <- read.csv("SeaIceArea_Clean.csv")
+seaiceconc <- read.csv("SeaIceConc_Clean.csv")
+
+weather_subset <- weather[, c("Date", "Mean_Temperature_C")]
+
+
+weather_subset$Date = as.Date(weather_subset$Date, format = "%m/%d/%Y")
+
+weathergooddates <- weather_subset[
+  weather_subset$Date >= as.Date("1979-01-01") &
+    weather_subset$Date <= as.Date("2023-12-01"),]
+
+seaicearea$Date <- paste(seaicearea$Month, rep("01", length.out = 2256),
+                         seaicearea$Year, sep = "-")
+
+seaicearea <- seaicearea %>% dplyr::mutate(Date2 = lubridate::mdy(Date))
+
+seaicearea_fixed <- seaicearea[seaicearea$Date2 >= as.Date("1979-01-01") & seaicearea$Date2 <= as.Date("2023-12-01"), ]
+
+
+
+seaicearea_WAP <- seaicearea_fixed[seaicearea_fixed$Subregion == "WAP", ]
+
+
+seaicearea_subsetWAP <- seaicearea_WAP[, c("Date2", "Sea_ice_area")]
+
+JoinedWAPC <- left_join(seaicearea_subsetWAP %>% rename("Date" = "Date2"),
+                        weathergooddates,
+                        by = "Date") %>%
+  mutate(
+    month_num  = month(Date),
+    season = ifelse(month_num %in% c(12, 1, 2), "Summer",
+                    ifelse(month_num %in% c(3, 4, 5), "Fall",
+                           ifelse(month_num %in% c(6, 7, 8), "Winter",
+                                  ifelse(month_num %in% c(9, 10, 11), "Spring", NA)))),
+    year_num = year(Date))
+
+
+JoinedWAPC$season <- as.factor(JoinedWAPC$season)
+
+JoinedModel3 <- lm(JoinedWAPC$Sea_ice_area ~ JoinedWAPC$season
+                   + JoinedWAPC$Mean_Temperature_C
+                   + JoinedWAPC$year_num)
+
+summary(JoinedModel3)
+
+#-----------------------SPEARMAN CORRELATION TEST---------------------------
+cor.test(JoinedWAPC$Sea_ice_area, JoinedWAPC$Mean_Temperature_C, 
+         method = "spearman", exact = FALSE)
+```
+
+However, it is important to run diagnostic tests on the model above and indicate its limitations. When looking at the residual plots for the linear model in Figure ??? in the Appendix, in the Residuals vs. Fitted and Scale-Location graphs, the residual data points are not completely randomly distributed on either side of the red fitted lines (with the lines not being perfectly straight), which suggests that the relationship between the model variables isn't completely linear and has some unequal variance. The Residuals vs. Leverage plot demonstrates that most of the residuals do not have high leverage, however there are several outliers (such as 33 and 105) that do contain high leverage on the model and that can impact the model interpretations. Overall, the model described above captures some of the relationship in the data, but with some residuals having higher leverage, unequal variance and unequal distribution of residuals around a nonstraight linear fit, the model captures a moderate share of the variation while not fully representing the relationship. According to the Adjusted GVIF values being 1.18 and 1.64, this indicates multicollinearity is not a concern for the model, as seasonality and air temperatures do not appear highly correlated with each other. However, autocorrelation is present in residuals in the ACF plot of Figure ???; the model does not account for strong correlation between consecutive months or annual patterns, hence the positive lag spikes at \~1,2,3 lags and consistently every 12 lags (12, 24, 36, etc.). The residuals do not appear to be independent, and so the data from the linear regression model may be somewhat inaccurate to the true p-values and other correlational values given in the summary of the linear model. The ACF and Residuals Plots of the linear model display its limitations, due to autocorrelation between the residuals and violations of regression assumptions, and so the outcomes of Figure 10 should not be viewed as definitive or perfectly represent sea ice area changes in the region.
+
 ## CONCLUSIONS
 
-Based on the data and conclusions drawn from these initial graphs, this study finds there is a significant correlation between sea ice levels and air/sea surface temperature...?
+List all of the finding numbers we have, and what would be the next steps?
 
 ## SUMMARY OF CONTRIBUTIONS \*\*FIX
 
 **Jack Donnelley:**
 
-- Mean Sea Surface Temp vs. Time Graph (Fig. 6)
+- Creation and Writing Portion for Figures 7, 8, 9
 
-- Surface Temp vs Sea Ice Area (WAP)/Concentration (Anvers Island) Graphs (Fig. 7, 8)
-
-- Parts of Further Analysis section.
+- Parts of Further Analysis section, Future Analysis section
 
 **Selina Syed:**
 
@@ -232,18 +210,38 @@ Based on the data and conclusions drawn from these initial graphs, this study fi
 
 - Abstract, Executive Summary, Data Description, Conclusions, and Parts of Further Analysis sections.
 
-- Creation and Writing Portion for Figures 1, 2, 3, 4, 5,
+- Creation and Writing Portion for Figures 3, 4, 5, 10
 
 ## GITHUB REPOSITORY LINK
 
 <https://github.com/WesleyC11/AntarcticaProject_STATS107>
 
-A special thanks to Dr. Sánchez Gómez and Nathalie Jones for helping to brainstorm potential projects and R code that was used in this analysis project, along with the NSF-funded LTER Network and researchers that helped collect and compile Antarctic data for our public use.
+A special thanks to Dr. Sánchez Gómez and Nathalie Jones for helping to brainstorm potential projects and amazing R code that was used in this analysis project, along with a thanks to the NSF-funded LTER Network and researchers that helped collect and compile Antarctic data for our public use.
 
 ![](images/clipboard-785339219.png){width="199"}
 
 ## APPENDIX
 
-![](images/clipboard-1927102824.png)
+![](images/clipboard-1927102824.png){width="623"}
 
-Figure ???: We'll figure this out when the main bits are done.
+Figure ???: Above is We'll figure this out when the main bits are done.
+
+```{r, echo=FALSE}
+par(mfrow = c(2, 2))
+plot(JoinedModel3)
+```
+
+```{r, echo=FALSE}
+vif(JoinedModel3)
+```
+
+```{r, echo=FALSE}
+Acf(residuals(JoinedModel3),
+    lag.max = 60, 
+    main = "ACF of WAP Sea Ice Area (Figure 10) Residuals",
+    xaxt = "n")
+
+axis(1, at = seq(0, 60, by = 2))
+```
+
+Figure ???: Above is I'll figure this out when main bits are done.

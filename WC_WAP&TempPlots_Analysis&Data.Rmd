@@ -387,12 +387,12 @@ summary(Tippoint)$psi
 # ******************************************************************
 #Things to POSSIBLY include in final report:
 
-#JoinedModel3 Results Summary (Analysis)
-#Spearman (Analysis)
-#Residual Plots of This Model (Appendix)
+#------JoinedModel3 Results Summary (Analysis)
+#------Spearman (Analysis)
+#------Residual Plots of This Model (Appendix)
 #------GGplot of Relationship (Visualizations) 
 #------Winter Max Plot (Appendix) 
-#VIF, ACF plots (Appendix)
+#------VIF, ACF plots (Appendix)
 #Air and Ocean Temp Relationship Graph (Visualizations)
 ```
 

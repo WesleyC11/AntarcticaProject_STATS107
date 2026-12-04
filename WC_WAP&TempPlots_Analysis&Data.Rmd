@@ -337,7 +337,7 @@ axis(1, at = seq(0, 60, by = 2))
 
 
 #-----------------------------------------------------------12/03/26
-## What is the relationship between Ocean temps and Air temps?
+## LAST CHECK: ANY relationship between Ocean temps and Air temps? Ice Albedo?
 weather$Date = as.Date(weather$Date, format = "%m/%d/%Y")
 
 testocean <- weather[weather$Date >= as.Date("1991-11-01") 
@@ -358,17 +358,30 @@ JoinedTestOcean <- left_join(testocean, testoareaWAP %>% rename("Date" = "Date2"
   year_num = year(Date))
 
 View(JoinedTestOcean)
-
-plot(x = JoinedTestOcean$Mean_Sea_Surface_Temperature_C, 
-     y = JoinedTestOcean$Sea_ice_area)
-
-plot(x = JoinedTestOcean$Mean_Temperature_C, 
-     y = JoinedTestOcean$Sea_ice_area)
-
+ 
+#----Here we find the air temperature where Ocean temp starts to increase!
 plot(x = JoinedTestOcean$Mean_Temperature_C,
      y = JoinedTestOcean$Mean_Sea_Surface_Temperature_C)
 
-#Things to include in final report:
+
+Oceanmodel <- lm(Mean_Sea_Surface_Temperature_C ~ Mean_Temperature_C, data = JoinedTestOcean)
+
+Tippoint <- segmented(Oceanmodel, seg.Z = ~ Mean_Temperature_C, npsi = 1)
+
+summary(Tippoint)$psi
+#Looks like -2.17 is the temperature at which sea surface temps change upward.
+
+
+
+#---Using the Predict() function taught in class on JoinedModel3!---------
+
+
+
+
+
+
+
+#Things to definitely include in final report:
 #1. Ggplot that shows negative relationship between sea ice and temp
 #2. JoinedModel3 and Residual Plots of the Model
 #3. Spearman and VIF data tables

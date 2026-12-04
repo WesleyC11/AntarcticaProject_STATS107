@@ -129,27 +129,27 @@ summary(CONCmod)$coefficients
 
 SSTAREAdata <- subset(projectData, !is.na(MseaSurfaceTemp) & !is.na(SIA))
 SSTCONCdata <- subset(projectData, !is.na(MseaSurfaceTemp) & !is.na(SIC))
-SSTAREAmod  <- lm(MseaSurfaceTemp ~ SIA, data = SSTAREAdata)
-SSTCONCmod  <- lm(MseaSurfaceTemp ~ SIC, data = SSTCONCdata)
+SSTAREAmod  <- lm(SIA ~ MseaSurfaceTemp , data = SSTAREAdata)
+SSTCONCmod  <- lm(SIC ~ MseaSurfaceTemp, data = SSTCONCdata)
 
 par(mfrow = c(1, 2), mar = c(4.5, 4.5, 5, 1))
 
 
-plot(SSTAREAdata$SIA, SSTAREAdata$MseaSurfaceTemp, type = "n",
-     xlab = "Monthly Sea Ice Area (km²)",
-     ylab = "Mean Sea Surface Temperature (°C)")
-points(SSTAREAdata$SIA, SSTAREAdata$MseaSurfaceTemp, pch = 16,
+plot(SSTAREAdata$MseaSurfaceTemp, SSTAREAdata$SIA, type = "n",
+     xlab = "Mean Sea Surface Temperature (°C)",
+     ylab = "Monthly Sea Ice Area (km²)")
+points(SSTAREAdata$MseaSurfaceTemp, SSTAREAdata$SIA, pch = 16,
        col = adjustcolor("darkcyan", alpha.f = 0.6))
-TRENDLINEADDER(SSTAREAmod, SSTAREAdata$SIA)
+TRENDLINEADDER(SSTAREAmod, SSTAREAdata$MseaSurfaceTemp)
 TITLEADDER("SST vs. Sea Ice Area", "1978-11-01 to 2024-04-01")
 
 
-plot(SSTCONCdata$SIC, SSTCONCdata$MseaSurfaceTemp, type = "n",
-     xlab = "Mean Sea Ice Concentration (%)",
-     ylab = "Mean Sea Surface Temperature (°C)")
-points(SSTCONCdata$SIC, SSTCONCdata$MseaSurfaceTemp, pch = 16,
+plot(SSTCONCdata$MseaSurfaceTemp, SSTCONCdata$SIC, type = "n",
+     xlab = "Mean Sea Surface Temperature (°C)",
+     ylab = "Mean Sea Ice Concentration (%)")
+points(SSTCONCdata$MseaSurfaceTemp, SSTCONCdata$SIC, pch = 16,
        col = adjustcolor("darkcyan", alpha.f = 0.6))
-TRENDLINEADDER(SSTCONCmod, SSTCONCdata$SIC)
+TRENDLINEADDER(SSTCONCmod, SSTCONCdata$MseaSurfaceTemp)
 TITLEADDER("SST vs. Sea Ice Concentration", "1978-11-01 to 2024-04-01")
 
 par(mfrow = c(1, 1))
@@ -158,8 +158,10 @@ summary(SSTAREAmod)$coefficients
 summary(SSTCONCmod)$coefficients
 
 SSTBOTHdata <- subset(projectData, complete.cases(MseaSurfaceTemp, SIA, SIC))
-SSTBOTHmod  <- lm(MseaSurfaceTemp ~ SIA + SIC, data = SSTBOTHdata)
-summary(SSTBOTHmod)
+SSTBOTHmod1  <- lm(SIA ~ MseaSurfaceTemp, data = SSTBOTHdata)
+SSTBOTHmod2  <- lm(SIC ~ MseaSurfaceTemp, data = SSTBOTHdata)
+summary(SSTBOTHmod1)
+summary(SSTBOTHmod2)
 
 ```
 
@@ -205,7 +207,7 @@ vifData <- subset(projectData,complete.cases(surfaceTemp, MseaSurfaceTemp, SIA, 
 vifData$DateNum <- as.numeric(vifData$Date)
 
 
-vifmodela <- lm(surfaceTemp ~ SIA + SIC, data = vifData)
+vifmodela <- lm(surfaceTemp ~ surfaceTemp, data = vifData)
 round(vifManual(vifmodela), 2)
 vifmodelb <- lm(surfaceTemp ~ SIA + SIC + DateNum, data = vifData)
 round(vifManual(vifmodelb), 2)

@@ -1,7 +1,7 @@
 ---
-title: "Relationship Between Changing Antarctic Temperatures and Antarctic Sea Ice Levels, Using Historical Data from Palmer Station LTER"
+title: "Antarctic Climate Variables And Their Relationship With Sea Ice Levels, Using Historical Data from Palmer Station, LTER"
 author: "Wesley Cross, Selina Syed, Jack Donnelley"
-date: "2026-12-04"
+date: "2026-12-06"
 output: pdf_document
 header-includes:
   - \usepackage{indentfirst}
@@ -27,8 +27,6 @@ The topic of climate change is not new, and has been reported on for many years 
 The central question motivating this analysis is: How are air temperatures, ocean temperatures, and spatial location related to sea ice changes on the Western Antarctic Peninsula near Palmer Station, Antarctica? This study aims to visualize the relationship between sea ice and changing air/ocean temperatures over several decades. This project uses data sets of both the past weather patterns and sea ice to determine any correlations and patterns, first plotting how temperatures have changed over the decades, and relating this data to sea ice values over time. Throughout our research, we compare sea ice concentration and sea ice area across several subregions of the Antarctic Peninsula to see how these relationships differ locally. 
 
 Our research is beneficial to climate scientists and ecologists who study climate change and Antarctic ecosystems, who are interested in determining overall impacts of climate change and predicting future changes in ecosystems that can impact the local biological community. With the results of this analysis, this study will further explore the hypothesis that there is a correlation, believed to be negative, between temperatures and sea ice, as increasing temperatures are likely correlated with the reduction of sea ice concentration and coverage in Antarctica. To further our understanding and analysis, this study will use different types of data visualizations to help gather strong statistical support for this hypothesis, analyze the observed trends, and determine statistical strength of the trends. WILL ADD NEW INFO HERE WITH MODEL DATA!
-
-Delete?: "The main motivation is to probe the data sets, find correlations, and understand the effects that climate change has on this polar region. "
 
 ## EXECUTIVE SUMMARY
 
@@ -57,7 +55,7 @@ Figure 1: Map of Antarctica, with red box designating the peninsula region shown
 
 Figure 2: Map of Antarctic Peninsula, with Western Antarctic Peninsula (WAP) region highlighted in yellow. When referring to the WAP region in the text, it is referring to the whole area in yellow.
 
-The data set was prepared before being put into the repository by first replacing all of the -999 spaces with NA spaces, and changing the column names to shorter names with underscores instead of spaces, all being done in the .csv Excel files in order to be more friendly to R when loaded in. The names of the .csv files were also changed to show they were cleaned for R subsetting. Data was further cleaned for analysis by combining the year and month columns of SeaIceArea_Clean.csv and SeaIceConc_Clean.csv each into a single "Date" column like the weather data has (m/d/y), which allowed for a proper date column to be formatted and further allowed a subset by date to occur. Once the chosen dates were properly formatted and isolated, the desired regions and variables of those regions were isolated further. This was done in order to determine the visual relationships between a region's chosen variables, Palmer Station's weather data, or against time itself; each relationship is explained under each graph, and each author took subsets of different regions and variables from the data sets, further explained in the repository. Anvers Island was used frequently in the visualizations since it is the closest region to the actual Palmer Station weather instruments, and so was expected to give the most accurate temps-to-sea ice comparisons. The basic summaries of all variables and regions considered in this analysis are recorded below, along with the total number of observations per variable included in the cleaned data sets.
+The data set was prepared before being put into the repository by first replacing all of the -999 spaces with NA spaces, and changing the column names to shorter names with underscores instead of spaces, all being done in the .csv Excel files in order to be more friendly to R when loaded in. The names of the .csv files were also changed to show they were cleaned for R sub setting. Data was further cleaned for analysis by combining the year and month columns of SeaIceArea_Clean.csv and SeaIceConc_Clean.csv each into a single "Date" column like the weather data has (m/d/y), which allowed for a proper date column to be formatted and further allowed a subset by date to occur. Once the chosen dates were properly formatted and isolated, the desired regions and variables of those regions were isolated further. This was done in order to determine the visual relationships between a region's chosen variables, Palmer Station's weather data, or against time itself; each relationship is explained under each graph, and each author took subsets of different regions and variables from the data sets, further explained in the repository. Anvers Island was used frequently in the visualizations since it is the closest region to the actual Palmer Station weather instruments, and so was expected to give the most accurate temps-to-sea ice comparisons. The basic summaries of all variables and regions considered in this analysis are recorded below, along with the total number of observations per variable included in the cleaned data sets.
 
 **Mean Air Temperature Data Summary (in °C) and \# of Obs. at Palmer Station, Antarctica:**
 
@@ -68,14 +66,14 @@ seaicearea <- read.csv("SeaIceArea_Clean.csv")
 seaiceconc <- read.csv("SeaIceConc_Clean.csv")
 
 summary(weather$Mean_Temperature_C)
-length(weather$Mean_Temperature_C)
+length(na.omit((weather$Mean_Temperature_C)))
 ```
 
 **Mean Sea Surface Temperature Summary (in °C) and \# of Obs. at Palmer Station, Antarctica:**
 
 ```{r, echo=FALSE}
 summary(weather$Mean_Sea_Surface_Temperature_C)
-length(weather$Mean_Sea_Surface_Temperature_C)
+length(na.omit((weather$Mean_Sea_Surface_Temperature_C)))
 ```
 
 **Sea Ice Area Data Summary and \# of Obs. For Total WAP Region, in km²:**
@@ -83,7 +81,7 @@ length(weather$Mean_Sea_Surface_Temperature_C)
 ```{r, echo=FALSE}
 for_sum <- seaicearea[seaicearea$Subregion == "WAP", ]
 summary(for_sum$Sea_ice_area)
-length(for_sum$Sea_ice_area)
+length(na.omit((for_sum$Sea_ice_area)))
 ```
 
 **Sea Ice Concentration Summary and \# of Obs. for both Anv and Avi Islands, in %:**
@@ -91,100 +89,34 @@ length(for_sum$Sea_ice_area)
 ```{r, echo=FALSE}
 another_sum <- seaiceconc[seaiceconc$Subregion %in% c("Anv", "Avi"), ]
 summary(another_sum$Mean_sea_ice_conc)
-length(another_sum$Mean_sea_ice_conc)
+length(na.omit((another_sum$Mean_sea_ice_conc)))
 ```
 
-## VISUALIZATIONS
+## PRELIMINARY VISUALIZATIONS
 
-### Figures 3 and 4 Analysis:
+### Figures 3, 4, and 5: Exploring Sea Ice and Air Temperatures
 
-Figure 3 below includes the monthly air temperatures at Palmer Station from 1979 to 2023, along with a linear regression trend line (black) between the two variables. By using the linear model to fit a trend line to the temperature data over time (further described in the GitHub Repository .RMD file for this graph), the slope of the trend line is +0.00006461468, indicating temperatures are slowly increasing on average over the time surveyed. The "fitted.values" section of the linear model also gives the actual points of the trend line, with the difference between the first and last value of the model being +1.06°C, meaning that on average over the time surveyed, temperatures have increased by 1.06°C. This was expected, as it's estimated the Arctic Circle has warmed \~2.80°C since the 1970s, and so this data highlights that the Antarctic is not warming as fast as the North Pole, but still a considerable amount in the time analyzed.
+![](images/clipboard-1065860273.png)
 
-Figure 4 below includes the monthly sea ice area for the entire WAP region from 1979 to 2023, along with a linear regression trend line (black) between the two variables. By using this new linear model to fit a trend line to the area data over time (further described in the GitHub Repository .RMD file for this graph), it appears that the slope of the trend line is -4.812, indicating a negative relationship between time and the amount of sea ice in the WAP region. Furthermore, by subracting the last and first value of the trend line as in Figure 3, we can see the average amount of sea ice area has decreased by -78,942.70 km² over the years surveyed. This suggests that the WAP region alone has lost an area of sea ice that is roughly the size of Panama over the decades surveyed. These figures highlight the incredible effects of greenhouse gas concentrations on polar sea ice levels, as a \~1°C increase in temperatures can results in thousands of kilometers of sea ice melted into the ocean.
+Figure 3 above includes the monthly air temperatures at Palmer Station from 1979 to 2023, along with a linear regression trend line (black) between the two variables. The linear slope of the trend line is +0.00006461468, indicating temperatures are slowly increasing on average over the time surveyed. The "fitted.values" section of the linear model also gave the actual points of the trend line, with the difference between the first and last value of the line being +1.06°C, meaning that on average over the time surveyed, temperatures have increased by 1.06°C according to the linear trend line.
 
-```{r, fig.pos="H", out.width="80%", fig.align="center", echo=FALSE}
-##Then, we need to subset the data for mean temperatures for all years from 1979 to 2023, as these are the full years that we have data for (not parts of years):
+![](images/clipboard-2197351298.png)
 
-weather_subset <- weather[, c("Date", "Mean_Temperature_C")]
+Figure 4 above includes the monthly sea ice area for the entire WAP region from 1979 to 2023, along with a linear regression trend line (black) between the two variables. Summaryies on the trend line indicate that the slope of the trend line is -4.812, indicating a negative relationship between time and the amount of sea ice in the WAP region. Furthermore, by subtracting the last and first value of the trend line as in Figure 3, we can see the average amount of sea ice area has decreased by -78,942.70 km² over the years surveyed. This area of sea ice loss is roughly equivalent to the size of Panama, paired with only a \~1°C increase in temperatures over the same time frame.
 
-weather_subset$Date = as.Date(weather_subset$Date, format = "%m/%d/%Y")
+![](images/clipboard-3248070574.png){width="614"}
 
-weathergooddates <- weather_subset[weather_subset$Date >= as.Date("1979-01-01") & weather_subset$Date <= as.Date("2023-12-01"), ]
+The above visualization in Figure 5 depicts the conjoined variables (monthly sea ice area in the WAP vs. monthly mean temperatures), with each data point being color-coded to match the season the month corresponds to (for all months from 1979-2023). When looking at the relationship in Figure 5, it appears that mean air temperature and sea ice area have a somewhat linear, negative relationship between them, with the lowest sea ice areas being recorded in the Summer/Fall months and the highest sea ice areas recorded in the Winter/Spring months. However, this graph also notes that the Summer/Fall months have a smaller range of mean temperatures (with sea ice area hovering around 200,000 km² or less in these months), compared to the Winter/Spring months, which appear to have a much greater variation in temperature and corresponding sea ice areas. A plot of only the Winter temps/sea ice values changing over the surveyed years is included in the Appendix (Figure ???), with the sea ice maximum in Winter appearing to vary greatly over time, however lower sea ice values appear to correlate with higher monthly mean air temperatures. This correlation will be explored in Further Analysis and Modeling.
 
+### Figure 6: Examining Two Locations, \~250 Miles Apart
 
-weathergooddates <- weather_subset[
-  weather_subset$Date >= as.Date("1979-01-01") &
-    weather_subset$Date <= as.Date("2023-12-01"),]
+![](images/clipboard-2573376437.png)
 
-##Now, we need to do the same thing with the Sea Ice Area data, getting 1979 to 2023 area values for sea ice area for a specific region, here WAP:
+Figure 6 above compares yearly average sea ice concentration in two Antarctic subregions, Anver's Island and Avian Island, from 1979 to 2023. The purpose of this analysis is to look at two areas of the WAP region (200 X 200 km areas around each island), and determine if the sea ice loss trends appear to be localized or widespread on the Peninsula. These islands are roughly 398.42 km apart in a straight line. The blue line in the graph indicates Avian Island's area, while the red line indicates Anver's Island. It is expected that the blue line would be above the red line in the graph since Avian Island is more South than Anvers Island, however there is a clear decrease in sea ice concentration over time and both islands appear to follow the same trends annually. Because both of these lines are almost in sync in terms of rising and falling, this suggests that the trends are more widespread, but the effect is lessened on areas closer to the true geographical South Pole (Avian Island), likely due to colder conditions approaching the true South Pole.
 
-seaicearea$Date <- paste(seaicearea$Month, rep("01", length.out = 2256),
-                         seaicearea$Year, sep = "-")
+### Figures 7, 8, and 9: Exploring Ocean Temperatures and Sea Ice Concentrations
 
-seaicearea <- seaicearea %>% dplyr::mutate(Date2 = lubridate::mdy(Date))
-
-seaicearea_fixed <- seaicearea[seaicearea$Date2 >= as.Date("1979-01-01") & seaicearea$Date2 <= as.Date("2023-12-01"), ]
-
-seaicearea_WAP <- seaicearea_fixed[seaicearea_fixed$Subregion == "WAP", ]
-
-seaicearea_subsetWAP <- seaicearea_WAP[, c("Date2", "Sea_ice_area")]
-
-
-##At this point, we end with the objects of weathergooddates and seaicearea_subsetWAP, both of which have 540 variables for all months of 1979 and 2023. Because the entries already line up in both datasets, such as the second entry in both datasets corresponding to February 1979, I can now graph the 540 temp values in weathergooddates versus the years, and the 540 area values in seaicearea_WAPdates versus years and do trendlines separately:
-
-
-##Now we should be ready to plot!
-plot(weathergooddates$Date, weathergooddates$Mean_Temperature_C,
-     type = "l",
-     xlab = "Monthly Measurements from 1979-2023",
-     ylab = "Monthly Mean Temperatures at Palmer (°C)",
-     main = "Fig 3: Monthly Mean Temperatures at Palmer, 1979-2023",
-     col = "red")
-
-abline(lm(weathergooddates$Mean_Temperature_C ~ weathergooddates$Date), col = "black", lwd = 2)
-
-##------------------------------------------------------
-
-plot(seaicearea_subsetWAP$Date2, seaicearea_subsetWAP$Sea_ice_area,
-     type = "l",
-     xlab = "Monthly Measurements from 1979-2023",
-     ylab = "Monthly Sea Ice Area for WAP Region (km²)",
-     main = "Fig 4: Monthly Sea Ice Area for WAP Region, 1979-2023",
-     col = "blue")
-
-abline(lm(seaicearea_subsetWAP$Sea_ice_area ~ seaicearea_subsetWAP$Date2), col = "black", lwd = 2)
-
-WAPareamodel <- lm(seaicearea_subsetWAP$Sea_ice_area
-                   ~ seaicearea_subsetWAP$Date2)
-```
-
-### Figure 5 Analysis:
-
-Figure 5 below compares yearly average sea ice concentration in two Antarctic subregions, Anver's Island and Avian Island, from 1979 to 2023. The purpose of this analysis is to look at two distant areas of the WAP region (200 X 200 km areas around each island), and determine if the sea ice loss trends appear to be localized or widespread across the Peninsula. The blue line in the graph indicates Avian Island's area, while the red line indicates Anver's Island. It is expected that the blue line would be above the red line in the graph since Avian Island is more southerly than Anvers Island, however there is a clear decrease in sea ice concentration over time and both islands appear to follow the same trends annually. Because both of these lines are almost exactly in sync in terms of rising and falling, this suggests that the effects of climate change in the WAP region are widespread, but the effect is lessened on areas closer to the true geographical South Pole (Avian Island). Concentrations of ice drop to less than 20% in recent years for the areas surveyed.
-
-```{r, fig.pos="H", out.width="80%", fig.align="center", echo=FALSE}
-sea_ice_data <- read.csv("SeaIceConc_Clean.csv")
-sea_ice_data <- subset(sea_ice_data, Subregion %in% c("Anv", "Avi"))
-sea_ice_annual <- with(sea_ice_data,
-                       tapply(Mean_sea_ice_conc,
-                              list(Year, Subregion),
-                              mean, na.rm = TRUE)
-)
-years <- as.numeric(rownames(sea_ice_annual))
-
-plot(years, sea_ice_annual[, "Anv"],
-     type = "l",
-     col = "red",
-     xlab = "Monthly Measurements from 1979-2023",
-     ylab = "Annual Mean Sea Ice Concentration (%)",
-     main = "Fig 5: Sea Ice Concentration vs. Time",
-     ylim = c(0, 100))
-
-lines(years, sea_ice_annual[, "Avi"],
-      col = "blue")
-```
-
-### Figure 6, 7, and 8 Analysis:
+REPLACE CODE WITH PHOTOS OF GRAPHS AND REDUCE WRITING!
 
 Figure 6 below analyzes the monthly ocean temperatures at Palmer Station vs. Time, again including a linear regression trend line to highlight the relationship between the variables. Using the same "fitted.values" approach for the linear regression, the difference between the first and last value in the fitted line is +0.10°C, indicating that sea surface temperatures have not increased as quickly over the time measured compared to air temperatures at Palmer Station. Sea surface temperatures have increased over the analyzed time, however slightly, due to increasing climate change.
 
@@ -274,13 +206,13 @@ TITLEADDER("Fig 8: Sea Surface Temp vs. Sea Ice Conc (Anvers Island)", "1978-11-
 
 Together, these six visualizations highlight that air and ocean temperatures have been increasing measurably over the analyzed time due to anthropogenic greenhouse gas release, and these increases have a substantial effect on the sea ice area and concentration for the WAP region. It appears that sea ice concentrations for parts of the region have dropped to their lowest recorded levels (less than 10-20% in some cases) and sea ice loss in the region is akin to roughly the size of Panama. Seasonality is strong in Antarctica due to \~6 months of light and \~6 months of darkness out of the year due to its position on the Earth, however, as the linear models show, seasonality is not the explanation for these changes, as sea ice levels are hitting record low levels instead of fluctuating with the season each year; instead, an overall decrease each year is observed.
 
-## ANALYSIS AND MODELING
+## FURTHER ANALYSIS AND MODELING
 
 ## CONCLUSIONS
 
 Based on the data and conclusions drawn from these initial graphs, this study finds there is a significant correlation between sea ice levels and air/sea surface temperature...?
 
-## SUMMARY OF CONTRIBUTIONS
+## SUMMARY OF CONTRIBUTIONS \*\*FIX
 
 **Jack Donnelley:**
 
@@ -288,21 +220,19 @@ Based on the data and conclusions drawn from these initial graphs, this study fi
 
 - Surface Temp vs Sea Ice Area (WAP)/Concentration (Anvers Island) Graphs (Fig. 7, 8)
 
-- Future Work Section of Report
+- Parts of Further Analysis section.
 
 **Selina Syed:**
 
-- Sea Ice Concentration vs. Time Graph in 2 Island Regions (Fig. 5)
+- Creation and Writing Portion for Figures 6,
 
-- Introduction Section of Report
+- Introduction section and parts of Further Analysis section.
 
 **Wesley Cross:**
 
-- Abstract, Executive Summary, Data Description Sections of Report
+- Abstract, Executive Summary, Data Description, Conclusions, and Parts of Further Analysis sections.
 
-- Mean Air Temperatures vs. Time at Palmer Station Graph (Fig. 3)
-
-- Mean Sea Ice Area for Entire WAP Region vs. Time Graph (Fig. 4)
+- Creation and Writing Portion for Figures 1, 2, 3, 4, 5,
 
 ## GITHUB REPOSITORY LINK
 
@@ -311,3 +241,9 @@ Based on the data and conclusions drawn from these initial graphs, this study fi
 A special thanks to Dr. Sánchez Gómez and Nathalie Jones for helping to brainstorm potential projects and R code that was used in this analysis project, along with the NSF-funded LTER Network and researchers that helped collect and compile Antarctic data for our public use.
 
 ![](images/clipboard-785339219.png){width="199"}
+
+## APPENDIX
+
+![](images/clipboard-1927102824.png)
+
+Figure ???: We'll figure this out when the main bits are done.

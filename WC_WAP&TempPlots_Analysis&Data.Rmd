@@ -1,5 +1,5 @@
 ---
-title: "Data Description Section & WAP Region vs. Monthly Antarctic Temps"
+title: "Data Description Section, WAP Region, Antarctic Temps, and Modeling"
 author: "Wesley W. Cross"
 date: "Due December 6th"
 output:
@@ -13,7 +13,7 @@ options(scipen = 999)
 source("00_requirements.R")
 ```
 
-## Data Description Section for Report (Part 1)
+## Draft Data Description Section for Report (Part 1)
 
 Investigating this question first requires a baseline understanding of how much air and ocean temperatures have changed on average in the Antarctic, due to increasing greenhouse gas concentrations in the atmosphere. It also requires an understanding of historical and current sea ice concentrations, sea ice area, and surveying several Antarctic sites to determine whether the effects of climate change are likely widespread or localized on the continent. The data chosen to consider these factors is taken from an NSF LTER (Long Term Ecological Research) site located on Anvers Island, directly off the western coast of the mainland Antarctic Peninsula, known as Palmer Station Antarctica LTER. Scientists at this site have been collecting weather data and sea ice changes for more than 40 years throughout the Western Antarctic Peninsular region, and per NSF requirements, all data collected must be routinely updated and published online freely through the Environmental Data Initiative (EDI) portal. Only an account with EDI is required to examine Palmer Station's data set information, collection information, and download the ".csv" files of various data tables. The citations and links to the data sets used for this preliminary report are included below, as all come from Palmer Station's EDI portal site:
 
@@ -110,8 +110,8 @@ View(seaicearea_subsetWAP)
 plot(weathergooddates$Date, weathergooddates$Mean_Temperature_C,
      type = "l",
      xlab = "Monthly Measurements from 1979-2023",
-     ylab = "Monthly Mean Temperatures at Palmer Station (°C)",
-     main = "Monthly Mean Temperatures at Palmer Station, 1979-2023",
+     ylab = "Monthly Mean Temperatures at Palmer (°C)",
+     main = "Fig 3: Monthly Mean Temperatures at Palmer, 1979-2023",
      col = "red")
 
 abline(lm(weathergooddates$Mean_Temperature_C ~ weathergooddates$Date), col = "black", lwd = 2)
@@ -136,7 +136,7 @@ plot(seaicearea_subsetWAP$Date2, seaicearea_subsetWAP$Sea_ice_area,
      type = "l",
      xlab = "Monthly Measurements from 1979-2023",
      ylab = "Monthly Sea Ice Area for WAP Region (km²)",
-     main = "Monthly Sea Ice Area for WAP Region, 1979-2023",
+     main = "Fig 4: Monthly Sea Ice Area for WAP Region, 1979-2023",
      col = "blue")
 
 abline(lm(seaicearea_subsetWAP$Sea_ice_area ~ seaicearea_subsetWAP$Date2), col = "black", lwd = 2)
@@ -156,7 +156,7 @@ WAPareamodel$fitted.values[538] - WAPareamodel$fitted.values[1]
 
 
 
-#-----------------------ANALYSIS OF ABOVE TRENDS (11/28)-----------------------
+#-----------------------ANALYSIS OF ABOVE VARIABLES (11/28)---------------------
 
 
 
@@ -290,13 +290,14 @@ ggplot(data = JoinedWAPC, aes(x = Mean_Temperature_C, y = Sea_ice_area,
     "Fall" = "firebrick",
     "Winter" = "blue")) +
   labs(
-    title = "Monthly WAP Sea Ice Area vs. Mean Air Temperature, With Seasonality",
+    title = "Fig 5: Monthly WAP Sea Ice Area vs. Mean Air Temperature, With Seasonality",
     subtitle = "(1979 - 2023)",
     x = "Monthly Mean Air Temperature (°C) ",
     y = "Monthly Sea Ice Area (km²)",
     color = "Season") +
   theme_classic()
 
+P1 + P2
 
 
 ##By increasing the specificity of the season instead of a simple 1-0 variable following the sun's warmer/cooler months, seasonality alone predicts almost 59% of the variance, while temperature alone predicts 66% of the variance. Together these variables account for 83% of the variation in sea ice changes! Residual plots indicate mostly linear relationship, not perfect.
@@ -315,7 +316,6 @@ cor.test(JoinedWAPC$Sea_ice_area, JoinedWAPC$Mean_Temperature_C,
          method = "spearman", exact = FALSE)
 
 #Using the Spearman correlation test above, we establish that the p-value is less than 2.2e-16, so there is strong significance between the predictor and response variable. The rho, or the Spearman correlation coefficient, shows a -0.76, meaning that these variables share a strongly negative correlation as the value is negative and very close to negative 1. No causation proven, only strong support for correlation between the values, and so temperature is a strong statistical predictor of sea ice variability, suggesting that temperature varitability is an important factor when considering changes in sea ice area. 
-
 
 vif(JoinedModel3)
 
@@ -359,9 +359,21 @@ JoinedTestOcean <- left_join(testocean, testoareaWAP %>% rename("Date" = "Date2"
 
 View(JoinedTestOcean)
  
-#----Here we find the air temperature where Ocean temp starts to increase!
-plot(x = JoinedTestOcean$Mean_Temperature_C,
-     y = JoinedTestOcean$Mean_Sea_Surface_Temperature_C)
+#----Here we visualize the air temperature where Ocean temp starts to change!
+ggplot(data = JoinedTestOcean, 
+       aes(x = Mean_Temperature_C, y = Mean_Sea_Surface_Temperature_C)) +
+  geom_point(color = "firebrick", size = 2)+
+  geom_smooth(method = "loess", color = "black")+
+  labs(
+    title = "Monthly Air and Ocean Temperatures Recorded at Palmer Station",
+    subtitle = "1991-2023",
+    x = "Mean Air Temperature (°C)",
+    y = "Mean Sea Surface Temperature (°C)") +
+  geom_vline(xintercept = -2.172832,
+             color = "blue",
+             linewidth = 1,
+             linetype = "dashed")+
+theme_classic()
 
 
 Oceanmodel <- lm(Mean_Sea_Surface_Temperature_C ~ Mean_Temperature_C, data = JoinedTestOcean)
@@ -369,23 +381,19 @@ Oceanmodel <- lm(Mean_Sea_Surface_Temperature_C ~ Mean_Temperature_C, data = Joi
 Tippoint <- segmented(Oceanmodel, seg.Z = ~ Mean_Temperature_C, npsi = 1)
 
 summary(Tippoint)$psi
-#Looks like -2.17 is the temperature at which sea surface temps change upward.
+#Looks like -2.17°C is the air temperature at which sea surface temps change upward, some kind of breaking point occurs at that temperature to where the specific heat of the ocean water no longer matters and gets warmer.
 
 
+# ******************************************************************
+#Things to POSSIBLY include in final report:
 
-#---Using the Predict() function taught in class on JoinedModel3!---------
-
-
-
-
-
-
-
-#Things to definitely include in final report:
-#1. Ggplot that shows negative relationship between sea ice and temp
-#2. JoinedModel3 and Residual Plots of the Model
-#3. Spearman and VIF data tables
-#4. ACF Plots at the End
+#JoinedModel3 Results Summary (Analysis)
+#Spearman (Analysis)
+#Residual Plots of This Model (Appendix)
+#------GGplot of Relationship (Visualizations) 
+#------Winter Max Plot (Appendix) 
+#VIF, ACF plots (Appendix)
+#Air and Ocean Temp Relationship Graph (Visualizations)
 ```
 
 ## Draft Analysis Writing Section of Final Report (Part 3):

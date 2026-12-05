@@ -76,6 +76,7 @@ GitHub.
 
 **How To Use This Repository:**
 
+*Figures 3 - 9*
 
 
 
@@ -96,5 +97,13 @@ SS_SeaIceConcentration_Visualization.Rmd and see the comments/code.
 
 To generate Figures 7, 8, and 9 from the Final Report, go to 
 JackD_Temp.Area.Conc.Time_ComparisonVisualisation.Rmd and see the comments/code. 
+
+*Figures 10 - 14*
+
+Calculations are native to the FinalReport.Rmd, and require only data files to generate.
+
+*Figures 15 - 18*
+
+Diagnostic tests ran on our linear models and data. These are mostly focused on residual rates.
 
 

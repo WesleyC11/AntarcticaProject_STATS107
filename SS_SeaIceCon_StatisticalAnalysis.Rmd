@@ -55,10 +55,68 @@ t.test(data$Anv, data$Avi, paired = TRUE)
 ```
 
 **Analysis of the Results**:
-The test resulted in a t-value of -25.853 with 42 degrees of freedom and a p-value of less than 2.2 × 10^(-16). Since the p-value is below our significance level of 0.05, we reject the null hypothesis that the average difference between the two subregions is zero.nThe true mean different was around -19.51 which tells us that the Avian Islands had higher sea ice concentration than the Anvers Island. Also the 95% confidence interval ranged from -21.03 to -17.99 percentage points.
+The test resulted in a t-value of -25.853 with 42 degrees of freedom and a p-value of less than 2.2 × 10^(-16). Since the p-value is below our significance level of 0.05, we reject the null hypothesis that the average difference between the two subregions is zero. The true mean different was around -19.51 which tells us that the Avian Islands had higher sea ice concentration than the Anvers Island. Also the 95% confidence interval ranged from -21.03 to -17.99 percentage points.
 
 
+**Linear Regression and Spearman Correlation**:
 
+```{r}
+model_anv <- lm(Anv ~ Year, data = data)
+model_avi <- lm(Avi ~ Year, data = data)
 
+summary(model_anv)
+summary(model_avi)
+
+coef(model_anv)["Year"]
+coef(model_avi)["Year"]
+
+plot(data$Year, data$Anv,
+     type = "p",
+     col = "red",
+     pch = 16,
+     xlab = "Year",
+     ylab = "Yearly Mean Sea Ice Concentration (%)",
+     main = "Sea Ice Concentration vs Time",
+     ylim = c(0, 100))
+
+points(data$Year, data$Avi,
+       col = "blue", pch = 16)
+
+abline(model_anv, col = "red", lwd = 2)
+abline(model_avi, col = "blue", lwd = 2)
+
+plot(fitted(model_anv), residuals(model_anv),
+     main = "Anvers Island Residuals",
+     xlab = "Predicted Sea Ice Concentration (%)",
+     ylab = "Residuals",
+     col = "red",
+     pch = 16)
+
+abline(h = 0, lty = 2)
+
+plot(fitted(model_avi), residuals(model_avi),
+     main = "Avian Island Residuals",
+     xlab = "Predicted Sea Ice Concentration (%)",
+     ylab = "Residuals",
+     col = "blue",
+     pch = 16)
+
+abline(h = 0, lty = 2)
+
+cor.test(data$Year, data$Anv,
+         method = "spearman",
+         exact = FALSE)
+
+cor.test(data$Year, data$Avi,
+         method = "spearman",
+         exact = FALSE)
+```
+
+**Analysis of the Results**:
+To confirm our hypothesis further we used linear regression and Spearman correlation test to see how sea ice concentration is changing overtime between the two sub regions of Anvers and Avian Island in Antarctica. The linear regression showed us negative slopes for both of them with Anvers Island having a slope of around -0.4014, while Avian Island had a slope of approximately -0.4418. So overall, there has been a decrease in sea ice concentration each year in both islands. However, Avian Island had a steeper overall decline but the differences between the slopes are pretty small. One the other hand, the Spearman correlation also showed us that there is a negative relationship between sea ice concentration and the years. The Anvers Island had a correlation coefficient of -0.3994 with a p-value of 0.007964, while Avian Island had a correlation coefficient of -0.3759 with a p-value of 0.01299. We know that since both of the p-values are below 0.05 there is statistical evidence that there is a negative correlation between time and sea ice concentration. 
+
+**Limitations to Consider**:
+
+First, our analysis used yearly averages, which have the ability to hide seasonal changes in sea ice concentration. In addition, linear regression assumes a linear relationship, while actual environmental changes may be more complex than just that.
 
 

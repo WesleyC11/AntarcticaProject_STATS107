@@ -393,7 +393,7 @@ summary(Tippoint)$psi
 #------GGplot of Relationship (Visualizations) 
 #------Winter Max Plot (Appendix) 
 #------VIF, ACF plots (Appendix)
-#Air and Ocean Temp Relationship Graph (Visualizations)
+#NO SPACE: Air and Ocean Temp Relationship Graph (Visualizations)
 ```
 
 ## Draft Analysis Writing Section of Final Report (Part 3):

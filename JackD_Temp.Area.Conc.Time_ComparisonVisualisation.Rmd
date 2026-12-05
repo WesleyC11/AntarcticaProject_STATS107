@@ -62,7 +62,9 @@ TRENDLINEADDER <- function(model, x) {
 ```
 
 ## Graph 1: Mean Sea Surface Temperature (SST) vs. Time
+
 Only slightly positive relationship.
+
 ```{r}
 
 SSTdata <- subset(projectData, !is.na(Date) & !is.na(MseaSurfaceTemp))
@@ -82,6 +84,7 @@ TIMEdata$fitted.values
 ```
 
 ## Graph 2: Surface Temperature vs. Sea Ice Area
+
 Moderate negative relationship.
 
 ```{r}
@@ -103,6 +106,7 @@ TEMPmod$coefficients
 ```
 
 ## Graph 3: Surface Temperature vs. Sea Ice Concentration
+
 Shallow negative relationship.
 
 ```{r}
@@ -126,6 +130,7 @@ summary(CONCmod)$coefficients
 ```
 
 ## Graph 4: Sea Surface Temperature vs. Sea Ice Area and Concentration
+
 Both: clearly negative relationship.
 
 ```{r}
@@ -169,6 +174,7 @@ summary(SSTBOTHmod2)
 ```
 
 ## Graph 5: Surface (Air) Temperature vs. Time
+
 Only very slightly positive relationships
 
 ```{r}
@@ -196,7 +202,6 @@ par(mfrow = c(1, 1))
 summary(AIRTIMEmod)$coefficients
 ```
 
-
 ##Spearman and VIF functions
 
 ```{r}
@@ -212,17 +217,11 @@ projectData$YrSince2000 <- 1970 + as.numeric(projectData$Date) / 365.25 - 2000
 
 Accounting for seasonal temperature differences is important to produce accurate results in this case. We remove months where only one or the other variable exist before testing, and then subtract the month's average temperature to remove seasonal variation.
 
-
 ```{r}
 spearmanPairs <- list(
-  "Graph 1: Sea Surface Temp vs. Time" = list(x = "Date", y = "MseaSurfaceTemp"),
-  "Graph 2: Surface Temp vs. Sea Ice Area"= list(x = "SIA",y = "surfaceTemp"),
-  "Graph 3: Surface Temp vs. Sea Ice Concentration" = list(x = "SIC", y = "surfaceTemp"),
-  "Graph 4a: Sea Surface Temp vs. Sea Ice Area" = list(x = "SIA", y = "MseaSurfaceTemp"),
-  "Graph 4b: Sea Surface Temp vs. Sea Ice Concentration" = list(x = "SIC", y = "MseaSurfaceTemp"),
-  "Surface Temp vs. Sea Surface Temp" = list(x = "surfaceTemp", y = "MseaSurfaceTemp"),
-  "Graph 5: Surface Temp vs. Time" = list(x = "Date", y = "surfaceTemp")
-)
+  "Fig 7: Sea Surface Temp vs. Time" = list(x = "Date", y = "MseaSurfaceTemp"),
+  "Fig 8: Sea Surface Temp vs. Sea Ice Area" = list(x = "SIA", y = "MseaSurfaceTemp"),
+  "Fig 9: Sea Surface Temp vs. Sea Ice Concentration" = list(x = "SIC", y = "MseaSurfaceTemp"))
 
 spearmanSeason <- function(x, y, month) {
   ok <- stats::complete.cases(x, y)
@@ -319,13 +318,9 @@ Linear Models testing for R2, AIC, and slope values for the significance of seas
 projectData$Month <- factor(month.abb[as.integer(format(projectData$Date, "%m"))],levels = month.abb)
 
 relationships <- list(
-  "Graph 1: SST ~ Time" = list(y = "MseaSurfaceTemp", x = "Date"),
-  "Graph 2: Surface Temp ~ Sea Ice Area"= list(y = "surfaceTemp", x = "SIA"),
-  "Graph 3: Surface Temp ~ Sea Ice Conc." = list(y = "surfaceTemp", x = "SIC"),
-  "Graph 4a: Sea Ice Area ~ SST" = list(y = "SIA",x = "MseaSurfaceTemp"),
-  "Graph 4b: Sea Ice Conc. ~ SST" = list(y = "SIC", x = "MseaSurfaceTemp"),
-  "Graph 5: Surface Temp ~ Time" = list(y = "surfaceTemp", x = "Date")
-)
+  "Fig 7: SST ~ Time" = list(y = "MseaSurfaceTemp", x = "Date"),
+  "Fig 8: Sea Ice Area ~ SST" = list(y = "SIA",x = "MseaSurfaceTemp"),
+  "Fig 9: Sea Ice Conc. ~ SST" = list(y = "SIC", x = "MseaSurfaceTemp"))
 
 fits <- lapply(relationships, function(r) {
   list(m0 = lm(reformulate(r$x, response = r$y), data = projectData), m1 = lm(reformulate(c(r$x, "Month"), response = r$y), data = projectData))
@@ -376,6 +371,7 @@ data.frame(model = c("OLS (independent errors)", "GLS (AR(1) errors)"), per_deca
 ```
 
 ### Graph 5: Surface temperature trend per decade
+
 Surface temperature is rising at a rate of roughly 0.33 degrees celsius per decade. Not great.
 
 ```{r}
@@ -403,6 +399,7 @@ par(mfrow = c(1, 1))
 ```
 
 ## Graph 1 Summary
+
 Here we have the evaluation summary for the relationship between sea surface temperature and time. Temperature shifts can be attributed almost entirely to seasonality (shocker), and show no evidence of long-term warming based on our data. That being said, there is still a slope over all time. While extremely slow, sst is rising.
 
 ```{r}

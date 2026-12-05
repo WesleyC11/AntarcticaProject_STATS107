@@ -1,6 +1,8 @@
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 options(scipen = 999)
+library(lubridate)
+library(tidyverse)
 ```
 
 ## NOTE: Add points at start and end of each graph to show change
@@ -33,7 +35,7 @@ SIAfiltered <- data.frame(
 projectData <- weatherClean
 projectData$SIA <- as.numeric(
   SSIclean$SIA[match(weatherClean$Date, SSIclean$Date)])
-projectData$SIA <- as.numeric(
+projectData$SIC <- as.numeric(
   SIAfiltered$SIA[match(weatherClean$Date, SIAfiltered$Date)])
 
 ```
@@ -73,7 +75,7 @@ plot(SSTdata$Date, SSTdata$MseaSurfaceTemp, type = "l",
      col = "darkcyan", lwd = 1.2,
      xlab = "Year", ylab = "Mean Sea Surface Temperature (°C)")
 abline(TIMEdata, col = "black", lty = 2, lwd = 2)
-TITLEADDER("Monthly Mean Sea Surface Temperature vs. Time", "1978-11-01 to 2024-04-01")
+TITLEADDER("Fig 7: Monthly Mean Sea Surface Temps vs. Time", "1991-11-01 to 2024-04-01")
 summary(TIMEdata)$coefficients
 TIMEdata$fitted.values
 
@@ -103,20 +105,116 @@ TEMPmod$coefficients
 
 ```{r}
 
-CONCdata <- subset(projectData, !is.na(surfaceTemp) & !is.na(SIA))
-CONCmod <- lm(surfaceTemp ~ SIA, data = CONCdata)
+CONCdata <- subset(projectData, !is.na(surfaceTemp) & !is.na(SIC))
+CONCmod  <- lm(surfaceTemp ~ SIC, data = CONCdata)
 
 
 par(mar = c(4.5, 4.5, 5, 1))
-plot(CONCdata$SIA, CONCdata$surfaceTemp, type = "n",
+plot(CONCdata$SIC, CONCdata$surfaceTemp, type = "n",
      xlab = "Mean Sea Ice Concentration (%)",
      ylab = "Monthly Mean Surface Temperature (°C)")
-points(CONCdata$SIA, CONCdata$surfaceTemp,pch = 16, col = adjustcolor("purple", alpha.f = 0.6))
-TRENDLINEADDER(CONCmod,CONCdata$SIA)
+points(CONCdata$SIC, CONCdata$surfaceTemp,pch = 16, col = adjustcolor("purple", alpha.f = 0.6))
+TRENDLINEADDER(CONCmod,CONCdata$SIC)
 TITLEADDER("Surface Temperature vs. Sea Ice Concentration", "1978-11-01 to 2024-04-01")
 
 
 summary(CONCmod)$coefficients
 
 
+```
+
+## Graph 4: Sea Surface Temperature vs. Sea Ice Area and Concentration
+
+```{r}
+
+SSTAREAdata <- subset(projectData, !is.na(MseaSurfaceTemp) & !is.na(SIA))
+SSTCONCdata <- subset(projectData, !is.na(MseaSurfaceTemp) & !is.na(SIC))
+SSTAREAmod  <- lm(SIA ~ MseaSurfaceTemp , data = SSTAREAdata)
+SSTCONCmod  <- lm(SIC ~ MseaSurfaceTemp, data = SSTCONCdata)
+
+par(mfrow = c(1, 2), mar = c(4.5, 4.5, 5, 1))
+
+
+plot(SSTAREAdata$MseaSurfaceTemp, SSTAREAdata$SIA, type = "n",
+     xlab = "Mean Sea Surface Temperature (°C)",
+     ylab = "Monthly Sea Ice Area (km²)")
+points(SSTAREAdata$MseaSurfaceTemp, SSTAREAdata$SIA, pch = 16,
+       col = adjustcolor("darkcyan", alpha.f = 0.6))
+TRENDLINEADDER(SSTAREAmod, SSTAREAdata$MseaSurfaceTemp)
+TITLEADDER("Fig 8: SST vs. Sea Ice Area", "1991-11-01 to 2024-04-01")
+
+
+plot(SSTCONCdata$MseaSurfaceTemp, SSTCONCdata$SIC, type = "n",
+     xlab = "Mean Sea Surface Temperature (°C)",
+     ylab = "Mean Sea Ice Concentration (%)")
+points(SSTCONCdata$MseaSurfaceTemp, SSTCONCdata$SIC, pch = 16,
+       col = adjustcolor("darkcyan", alpha.f = 0.6))
+TRENDLINEADDER(SSTCONCmod, SSTCONCdata$MseaSurfaceTemp)
+TITLEADDER("Fig 9: SST vs. Sea Ice Concentration", "1991-11-01 to 2024-04-01")
+
+par(mfrow = c(1, 1))
+
+summary(SSTAREAmod)$coefficients
+summary(SSTCONCmod)$coefficients
+
+SSTBOTHdata <- subset(projectData, complete.cases(MseaSurfaceTemp, SIA, SIC))
+SSTBOTHmod1  <- lm(SIA ~ MseaSurfaceTemp, data = SSTBOTHdata)
+SSTBOTHmod2  <- lm(SIC ~ MseaSurfaceTemp, data = SSTBOTHdata)
+summary(SSTBOTHmod1)
+summary(SSTBOTHmod2)
+
+```
+
+##Spearman and VIF functions
+
+```{r}
+spearmanTest <- function(x, y, label) {
+  ok <- complete.cases(x, y)
+  t <- cor.test(x[ok], y[ok], method = "spearman", exact = FALSE)
+  data.frame(Graph   = label,
+             n       = sum(ok),
+             rho     = round(unname(t$estimate), 3),
+             S       = round(unname(t$statistic), 1),
+             p_value = signif(t$p.value, 3))
+}
+
+spearmanResults <- rbind(
+  spearmanTest(as.numeric(projectData$Date), projectData$MseaSurfaceTemp,
+                "Graph 1: Sea Surface Temp vs. Time"),
+  spearmanTest(projectData$SIA, projectData$surfaceTemp,
+                "Graph 2: Surface Temp vs. Sea Ice Area"),
+  spearmanTest(projectData$SIC, projectData$surfaceTemp,
+                "Graph 3: Surface Temp vs. Sea Ice Concentration"),
+  spearmanTest(projectData$SIA, projectData$MseaSurfaceTemp,
+                "Graph 4a: Sea Surface Temp vs. Sea Ice Area"),
+  spearmanTest(projectData$SIC, projectData$MseaSurfaceTemp,
+                "Graph 4b: Sea Surface Temp vs. Sea Ice Concentration")
+)
+spearmanResults
+```
+
+```{r}
+
+vifManual <- function(model) {
+  X <- model.matrix(model)[, -1, drop = FALSE]
+  sapply(seq_len(ncol(X)), function(j) {
+    r2 <- summary(lm(X[, j] ~ X[, -j, drop = FALSE]))$r.squared
+    1 / (1 - r2)
+  }) |> setNames(colnames(X))
+}
+
+vifData <- subset(projectData,complete.cases(surfaceTemp, MseaSurfaceTemp, SIA, SIC, Date))
+vifData$DateNum <- as.numeric(vifData$Date)
+
+
+vifmodela <- lm(surfaceTemp ~ surfaceTemp, data = vifData)
+round(vifManual(vifmodela), 2)
+vifmodelb <- lm(surfaceTemp ~ SIA + SIC + DateNum, data = vifData)
+round(vifManual(vifmodelb), 2)
+vifmodelc <- lm(MseaSurfaceTemp ~ SIA + SIC + surfaceTemp, data = vifData)
+round(vifManual(vifmodelc), 2)
+vifmodeld <- lm(MseaSurfaceTemp ~ SIA + SIC + surfaceTemp + DateNum, data = vifData)
+round(vifManual(vifmodeld), 2)
+
+round(cor(vifData[, c("SIA", "SIC", "surfaceTemp", "MseaSurfaceTemp", "DateNum")],method = "spearman"), 3)
 ```

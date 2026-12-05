@@ -14,8 +14,7 @@ The statistical test we will be conducting is a paired t-test in which we will l
 
 **Paired T-test**:
 
-Hypothesis:
-Null - There is no relationship between the average difference in sea ice concentration between Anv and Avi.
+Hypothesis: Null - There is no relationship between the average difference in sea ice concentration between Anv and Avi.
 
 Alternative - There is an average difference in sea ice concentration between Anv and Avi.
 
@@ -50,8 +49,11 @@ data <- data[!is.na(completed) & completed, ]
 data$Difference <- data$Avi - data$Anv
 
 head(data)
+View(data)
 
 t.test(data$Anv, data$Avi, paired = TRUE)
+
+plot(x = data$Year, y = data$Difference)
 ```
 
 **Analysis of the Results**:
@@ -118,5 +120,3 @@ To confirm our hypothesis further we used linear regression and Spearman correla
 **Limitations to Consider**:
 
 First, our analysis used yearly averages, which have the ability to hide seasonal changes in sea ice concentration. In addition, linear regression assumes a linear relationship, while actual environmental changes may be more complex than just that.
-
-

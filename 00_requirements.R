@@ -16,3 +16,6 @@
   if (!require(patchwork)) {install.packages("patchwork")}
   library(patchwork)
   
+  if (!require(segmented)) {install.packages("segmented")}
+  library(segmented)
+  

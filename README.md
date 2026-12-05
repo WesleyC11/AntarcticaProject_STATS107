@@ -17,13 +17,13 @@ Wesley, Jack, Selina, Dr. Sanchez Gomez, and Nathalie!
 
 
 1. 00_requirements.R file, which was used to install and library the packages 
-that were used in the final report. No functions were used in this report. 
+that were used in the final report. No functions were universally used by all in report. 
 
 2. FinalReport.Rmd, which is the RMD file that is the combined work of all 
-authors and includes the code used to make the final paper. 
+authors and includes the code used to make the final paper (12/05/2026).
 
 3. FinalReport.pdf, which is the product of the aforementioned .RMD file, clean 
-with no showing R code that will be turned in on Gradescope.
+with no showing R code that will be turned in on Gradescope (12/05/2026).
 
 4. FinalReport.aux, which was automatically created when trying to make 
 paragraph indents for each section of the final report PDF (needed to Knit).
@@ -32,7 +32,7 @@ paragraph indents for each section of the final report PDF (needed to Knit).
 originally created and where some analysis/writing was done before they were 
 copied to the final project RMD. The final project RMD is essentially a 
 combination of each author's "work" RMD files compiled into one single report 
-with writing.
+with added writing. All analysis tables/graphs are found in these .RMDs. 
 
 6. These last three files are the cleaned data sets taken from the LTER website 
 and were used in every part of the author's RMD and Final Report RMD files:
@@ -74,36 +74,28 @@ GitHub.
 
 
 
-**How To Use This Repository:**
-
-*Figures 3 - 9*
-
-
+**How To Use This Repository to Get Final Report Data:**
 
 All graphs, data cleaning to make those graphs, and data analysis was done in 
 each author's own .RMD file, and so by clicking on and running the .RMD file of 
 a specific author (each one starting with either JackD, SS, or WC), one can see 
-how the graphs were made and how they appear in the total report.
+how the graphs were made and how they appear in the total report. Writing was done
+almost exclusively in the Final Report RMD file when compiling the analysis. 
 
 IMPORTANT: If at any point the code in an .RMD throws errors, it may be because
 of global variables interfering between .RMD files. Please close all other 
 .RMDs, then select Session > Restart R, and then reload all chunks (ctrl+alt+r).
 
-To generate Figures 3, 4, and 5 from the Final Report, go to 
+To generate Figures 3, 4, 5, 10, 15, 16 from the Final Report, go to 
 WC_DataDescrp_WAP&TempPlots.Rmd and see the comments/code. 
 
-To generate Figure 6 from the Final Report, go to 
-SS_SeaIceConcentration_Visualization.Rmd and see the comments/code.
+To generate Figures 6, 11, 12, 18 from the Final Report, go to 
+SS_SeaIceConcentration_Visualization.Rmd and see the comments/code OR 
+SS_SeaIceCon_StatisticalAnalysis.Rmd
 
-To generate Figures 7, 8, and 9 from the Final Report, go to 
+To generate Figures 7, 8, 9, 13, 14, 17 from the Final Report, go to 
 JackD_Temp.Area.Conc.Time_ComparisonVisualisation.Rmd and see the comments/code. 
 
-*Figures 10 - 14*
-
-Calculations are native to the FinalReport.Rmd, and require only data files to generate.
-
-*Figures 15 - 18*
-
-Diagnostic tests ran on our linear models and data. These are mostly focused on residual rates.
+*Figures 15 through 18 are diagnostic tests ran on our linear models and data. These are mostly focused on residual rates.*
 
 

@@ -62,7 +62,7 @@ TRENDLINEADDER <- function(model, x) {
 ```
 
 ## Graph 1: Mean Sea Surface Temperature (SST) vs. Time
-
+Only slightly positive relationship.
 ```{r}
 
 SSTdata <- subset(projectData, !is.na(Date) & !is.na(MseaSurfaceTemp))
@@ -82,6 +82,7 @@ TIMEdata$fitted.values
 ```
 
 ## Graph 2: Surface Temperature vs. Sea Ice Area
+Moderate negative relationship.
 
 ```{r}
 
@@ -102,6 +103,7 @@ TEMPmod$coefficients
 ```
 
 ## Graph 3: Surface Temperature vs. Sea Ice Concentration
+Shallow negative relationship.
 
 ```{r}
 
@@ -124,6 +126,7 @@ summary(CONCmod)$coefficients
 ```
 
 ## Graph 4: Sea Surface Temperature vs. Sea Ice Area and Concentration
+Both: clearly negative relationship.
 
 ```{r}
 
@@ -165,56 +168,295 @@ summary(SSTBOTHmod2)
 
 ```
 
+## Graph 5: Surface (Air) Temperature vs. Time
+Only very slightly positive relationships
+
+```{r}
+AIRdata <- subset(projectData, !is.na(Date) & !is.na(surfaceTemp))
+AIRdata$Month <- factor(month.abb[as.integer(format(AIRdata$Date, "%m"))], levels = month.abb)
+AIRTIMEmod <- lm(surfaceTemp ~ Date, data = AIRdata)
+
+
+par(mfrow = c(2, 1), mar = c(4.5, 4.5, 5, 1))
+plot(AIRdata$Date, AIRdata$surfaceTemp, type = "l",
+     col = "purple", lwd = 1.2,
+     xlab = "Year", ylab = "Monthly Mean Surface Temperature (°C)")
+abline(AIRTIMEmod, col = "black", lty = 2, lwd = 2)
+TITLEADDER("Monthly Mean Surface Temperature vs. Time", "1974-05-01 to 2024-04-01")
+
+AIRdata$anomaly <- residuals(lm(surfaceTemp ~ Month, data = AIRdata))
+AIRANOMmod <- lm(anomaly ~ Date, data = AIRdata)
+plot(AIRdata$Date, AIRdata$anomaly, type = "l",
+     col = "purple", lwd = 1.2,
+     xlab = "Year", ylab = "Seasonally Adjusted Temperature (°C)")
+abline(AIRANOMmod, col = "black", lty = 2, lwd = 2)
+TITLEADDER("Seasonally Adjusted Surface Temperature vs. Time", "Month averages removed")
+par(mfrow = c(1, 1))
+
+summary(AIRTIMEmod)$coefficients
+```
+
+
 ##Spearman and VIF functions
 
 ```{r}
-spearmanTest <- function(x, y, label) {
-  ok <- complete.cases(x, y)
-  t <- cor.test(x[ok], y[ok], method = "spearman", exact = FALSE)
-  data.frame(Graph   = label,
-             n       = sum(ok),
-             rho     = round(unname(t$estimate), 3),
-             S       = round(unname(t$statistic), 1),
-             p_value = signif(t$p.value, 3))
+projectData$Month <- factor(month.abb[as.integer(format(projectData$Date, "%m"))],levels = month.abb)
+
+monthIndex <- as.integer(format(projectData$Date, "%Y")) * 12 + as.integer(format(projectData$Date, "%m"))
+stopifnot(all(diff(monthIndex) == 1))
+projectData$tIndex     <- monthIndex - min(monthIndex) + 1
+projectData$YrSince2000 <- 1970 + as.numeric(projectData$Date) / 365.25 - 2000
+```
+
+## Spearman: raw vs. seasonally adjusted
+
+Accounting for seasonal temperature differences is important to produce accurate results in this case. We remove months where only one or the other variable exist before testing, and then subtract the month's average temperature to remove seasonal variation.
+
+
+```{r}
+spearmanPairs <- list(
+  "Graph 1: Sea Surface Temp vs. Time" = list(x = "Date", y = "MseaSurfaceTemp"),
+  "Graph 2: Surface Temp vs. Sea Ice Area"= list(x = "SIA",y = "surfaceTemp"),
+  "Graph 3: Surface Temp vs. Sea Ice Concentration" = list(x = "SIC", y = "surfaceTemp"),
+  "Graph 4a: Sea Surface Temp vs. Sea Ice Area" = list(x = "SIA", y = "MseaSurfaceTemp"),
+  "Graph 4b: Sea Surface Temp vs. Sea Ice Concentration" = list(x = "SIC", y = "MseaSurfaceTemp"),
+  "Surface Temp vs. Sea Surface Temp" = list(x = "surfaceTemp", y = "MseaSurfaceTemp"),
+  "Graph 5: Surface Temp vs. Time" = list(x = "Date", y = "surfaceTemp")
+)
+
+spearmanSeason <- function(x, y, month) {
+  ok <- stats::complete.cases(x, y)
+  xo <- x[ok]; yo <- y[ok]; mo <- month[ok]
+
+  raw <- stats::cor.test(xo, yo, method = "spearman", exact = FALSE)
+
+
+  xr <- stats::residuals(stats::lm(xo ~ mo))
+  yr <- stats::residuals(stats::lm(yo ~ mo))
+  adj <- stats::cor.test(xr, yr, method = "spearman", exact = FALSE)
+
+
+  xf <- rep(NA_real_, base::length(x)); xf[ok] <- xr
+  yf <- rep(NA_real_, base::length(x)); yf[ok] <- yr
+  lag1 <- function(v) {
+    stats::cor(v[-base::length(v)], v[-1], use = "complete.obs")
+  }
+  rx <- lag1(xf); ry <- lag1(yf)
+
+  n    <- base::length(xo)
+  neff <- n * (1 - rx * ry) / (1 + rx * ry)
+  rho  <- base::unname(adj$estimate)
+  tval <- rho * sqrt((neff - 2) / (1 - rho^2))
+  padj <- 2 * stats::pt(-abs(tval), df = neff - 2)
+
+  base::c(n = n, rho_raw = base::unname(raw$estimate), p_raw= raw$p.value, rho_season = rho,p_season = adj$p.value,n_eff = neff, p_adj = padj)
 }
 
-spearmanResults <- rbind(
-  spearmanTest(as.numeric(projectData$Date), projectData$MseaSurfaceTemp,
-                "Graph 1: Sea Surface Temp vs. Time"),
-  spearmanTest(projectData$SIA, projectData$surfaceTemp,
-                "Graph 2: Surface Temp vs. Sea Ice Area"),
-  spearmanTest(projectData$SIC, projectData$surfaceTemp,
-                "Graph 3: Surface Temp vs. Sea Ice Concentration"),
-  spearmanTest(projectData$SIA, projectData$MseaSurfaceTemp,
-                "Graph 4a: Sea Surface Temp vs. Sea Ice Area"),
-  spearmanTest(projectData$SIC, projectData$MseaSurfaceTemp,
-                "Graph 4b: Sea Surface Temp vs. Sea Ice Concentration")
-)
+
+
+
+spearmanOut <- matrix(NA_real_, nrow = length(spearmanPairs), ncol = 7,
+                      dimnames = list(NULL, c("n", "rho_raw", "p_raw", "rho_season", "p_season", "n_eff", "p_adj")))
+for (i in seq_along(spearmanPairs)) {
+  p <- spearmanPairs[[i]]
+  spearmanOut[i, ] <- spearmanSeason(as.numeric(projectData[[p$x]]), as.numeric(projectData[[p$y]]),projectData$Month)
+}
+
+spearmanResults <- data.frame(Graph = names(spearmanPairs), spearmanOut, row.names = NULL)
+spearmanResults$rho_raw <- round(spearmanResults$rho_raw, 3)
+spearmanResults$rho_season <- round(spearmanResults$rho_season, 3)
+spearmanResults$p_raw <- signif(spearmanResults$p_raw, 3)
+spearmanResults$p_season  <- signif(spearmanResults$p_season, 3)
+spearmanResults$p_adj <- signif(spearmanResults$p_adj, 3)
+spearmanResults$n_eff <- round(spearmanResults$n_eff, 0)
 spearmanResults
 ```
 
-```{r}
+## VIF: without and with month terms
 
-vifManual <- function(model) {
-  X <- model.matrix(model)[, -1, drop = FALSE]
-  sapply(seq_len(ncol(X)), function(j) {
-    r2 <- summary(lm(X[, j] ~ X[, -j, drop = FALSE]))$r.squared
+VIF test ran on our data both with and without month terms. Scores don't look great here, and accounting for seasonality seems to make it worse! Lots of collinearity inflation with this data, it seems.
+
+```{r}
+vifSeason <- function(model, predictors) {
+  X <- stats::model.matrix(model)[, -1, drop = FALSE]
+  vapply(predictors, function(p) {
+    others <- base::setdiff(base::colnames(X), p)
+    r2 <- summary(stats::lm(X[, p] ~ X[, others, drop = FALSE]))$r.squared
     1 / (1 - r2)
-  }) |> setNames(colnames(X))
+  }, numeric(1))
 }
 
-vifData <- subset(projectData,complete.cases(surfaceTemp, MseaSurfaceTemp, SIA, SIC, Date))
+vifData <- subset(projectData,
+                  complete.cases(surfaceTemp, MseaSurfaceTemp, SIA, SIC, Date))
 vifData$DateNum <- as.numeric(vifData$Date)
 
+vifSets <- list(
+  "A: Area + Conc." = c("SIA", "SIC"),
+  "B: A + Date" = c("SIA", "SIC", "DateNum"),
+  "C: A + Surface Temp" = c("SIA", "SIC", "surfaceTemp"),
+  "D: C + Date" = c("SIA", "SIC", "surfaceTemp", "DateNum")
+)
 
-vifmodela <- lm(surfaceTemp ~ surfaceTemp, data = vifData)
-round(vifManual(vifmodela), 2)
-vifmodelb <- lm(surfaceTemp ~ SIA + SIC + DateNum, data = vifData)
-round(vifManual(vifmodelb), 2)
-vifmodelc <- lm(MseaSurfaceTemp ~ SIA + SIC + surfaceTemp, data = vifData)
-round(vifManual(vifmodelc), 2)
-vifmodeld <- lm(MseaSurfaceTemp ~ SIA + SIC + surfaceTemp + DateNum, data = vifData)
-round(vifManual(vifmodeld), 2)
+vifSeasonResults <- do.call(rbind, lapply(names(vifSets), function(lbl) {
+  preds <- vifSets[[lbl]]
+  m0 <- lm(reformulate(preds, response = "MseaSurfaceTemp"), data = vifData)
+  m1 <- lm(reformulate(c(preds, "Month"), response = "MseaSurfaceTemp"), data = vifData)
+  data.frame(Model= lbl,  Predictor = preds,VIF_no_season = round(vifSeason(m0, preds), 2), VIF_with_month = round(vifSeason(m1, preds), 2), row.names = NULL)
+}))
+vifSeasonResults
 
-round(cor(vifData[, c("SIA", "SIC", "surfaceTemp", "MseaSurfaceTemp", "DateNum")],method = "spearman"), 3)
+
+deseasoned <- as.data.frame(lapply(
+  vifData[, c("SIA", "SIC", "surfaceTemp", "MseaSurfaceTemp", "DateNum")], function(v) residuals(lm(v ~ vifData$Month))))
+round(cor(deseasoned, method = "spearman"), 3)
 ```
+
+## Seasonality-Adjusted Linear Models
+
+Linear Models testing for R2, AIC, and slope values for the significance of seasonality. Everything here is significant based on the p-values. We can also tell from this that it is crucial to account for seasonality when graphing everything relevant here (R2 jumps, AIC drops, both by huge amounts).
+
+```{r}
+projectData$Month <- factor(month.abb[as.integer(format(projectData$Date, "%m"))],levels = month.abb)
+
+relationships <- list(
+  "Graph 1: SST ~ Time" = list(y = "MseaSurfaceTemp", x = "Date"),
+  "Graph 2: Surface Temp ~ Sea Ice Area"= list(y = "surfaceTemp", x = "SIA"),
+  "Graph 3: Surface Temp ~ Sea Ice Conc." = list(y = "surfaceTemp", x = "SIC"),
+  "Graph 4a: Sea Ice Area ~ SST" = list(y = "SIA",x = "MseaSurfaceTemp"),
+  "Graph 4b: Sea Ice Conc. ~ SST" = list(y = "SIC", x = "MseaSurfaceTemp"),
+  "Graph 5: Surface Temp ~ Time" = list(y = "surfaceTemp", x = "Date")
+)
+
+fits <- lapply(relationships, function(r) {
+  list(m0 = lm(reformulate(r$x, response = r$y), data = projectData), m1 = lm(reformulate(c(r$x, "Month"), response = r$y), data = projectData))
+})
+
+seasonComparison <- do.call(rbind, lapply(names(fits), function(lbl) {
+  m0 <- fits[[lbl]]$m0
+  m1 <- fits[[lbl]]$m1
+  data.frame(Relationship= lbl, n = nobs(m1), R2_no_season= round(summary(m0)$r.squared, 3), R2_season= round(summary(m1)$r.squared, 3), AIC_no_season= round(AIC(m0), 1), AIC_season = round(AIC(m1), 1), slope_no_season = signif(coef(m0)[2], 4),slope_season = signif(coef(m1)[2], 4),p_months = signif(anova(m0, m1)$`Pr(>F)`[2], 3))
+}))
+rownames(seasonComparison) <- NULL
+seasonComparison
+```
+
+## Linear models with seasonality and AR(1) errors (GLS)
+
+Linear Models testing for R2, AIC, and slope values. AR1 scores seem especially significant for SST with time, sea ice area, and sea ice concentration. However, OLS values call into question the true significance of our p-values when accounting for errors. GLS-adjusted values remain significant, but the magnitude of the graphs drops by about half for sia and sic. sst with time appears almost completely unrelated, though, with a p-value of 0.33.
+
+```{r}
+glsRels <- list(
+  "Graph 1: SST ~ Time" = list(y = "MseaSurfaceTemp", x = "YrSince2000"),
+  "Graph 2: Surface Temp ~ Sea Ice Area"= list(y = "surfaceTemp", x = "SIA"),
+  "Graph 3: Surface Temp ~ Sea Ice Conc." = list(y = "surfaceTemp",x = "SIC"),
+  "Graph 4a: Sea Ice Area ~ SST" = list(y = "SIA", x = "MseaSurfaceTemp"),
+  "Graph 4b: Sea Ice Conc. ~ SST" = list(y = "SIC", x = "MseaSurfaceTemp"),
+  "Graph 5: Surface Temp ~ Time" = list(y = "surfaceTemp", x = "YrSince2000")
+)
+
+glsFits <- lapply(glsRels, function(r) {
+  f <- reformulate(c(r$x, "Month"), response = r$y)
+  d <- projectData[stats::complete.cases(projectData[, c(r$y, r$x)]), ]
+  list(data = d, ols = lm(f, data = d), gls = nlme::gls(f, data = d, method = "ML", correlation = nlme::corAR1(form = ~ tIndex)))
+})
+
+glsComparison <- do.call(rbind, lapply(names(glsFits), function(lbl) {
+  fit <- glsFits[[lbl]]
+  xname <- glsRels[[lbl]]$x
+  o <- summary(fit$ols)$coefficients[xname, ]
+  g <- summary(fit$gls)$tTable[xname, ]
+  data.frame(Relationship = lbl,n= nrow(fit$data), AR1_phi= round(as.numeric( coef(fit$gls$modelStruct$corStruct, unconstrained = FALSE)), 3),slope_OLS = signif(o["Estimate"], 4),SE_OLS = signif(o["Std. Error"], 3),p_OLS = signif(o["Pr(>|t|)"], 3),slope_GLS = signif(g["Value"], 4),SE_GLS = signif(g["Std.Error"], 3),p_GLS = signif(g["p-value"], 3),AIC_OLS= round(AIC(fit$ols), 1),AIC_GLS= round(AIC(fit$gls), 1), row.names = NULL)
+}))
+glsComparison
+
+g1<- glsFits[["Graph 1: SST ~ Time"]]
+ci_ols <- confint(g1$ols)["YrSince2000", ]
+ci_gls <- nlme::intervals(g1$gls, which = "coef")$coef["YrSince2000", ]
+data.frame(model = c("OLS (independent errors)", "GLS (AR(1) errors)"), per_decade = round(c(coef(g1$ols)["YrSince2000"], ci_gls["est."]) * 10, 3), lower95= round(c(ci_ols[1], ci_gls["lower"]) * 10, 3),upper95 = round(c(ci_ols[2], ci_gls["upper"]) * 10, 3), row.names = NULL)
+```
+
+### Graph 5: Surface temperature trend per decade
+Surface temperature is rising at a rate of roughly 0.33 degrees celsius per decade. Not great.
+
+```{r}
+g5 <- glsFits[["Graph 5: Surface Temp ~ Time"]]
+ci_ols5 <- confint(g5$ols)["YrSince2000", ]
+ci_gls5 <- nlme::intervals(g5$gls, which = "coef")$coef["YrSince2000", ]
+data.frame(model = c("OLS (independent errors)", "GLS (AR(1) errors)"), per_decade = round(c(coef(g5$ols)["YrSince2000"], ci_gls5["est."]) * 10, 3), lower95 = round(c(ci_ols5[1], ci_gls5["lower"]) * 10, 3),upper95 = round(c(ci_ols5[2], ci_gls5["upper"]) * 10, 3), row.names = NULL)
+```
+
+## ACF of GLS residuals
+
+If AR(1) errors are an adequate fix, the normalised GLS residuals should show very little bars outside the dashed lines with only a little spiking.
+
+```{r, fig.width = 11, fig.height = 6}
+startYM <- c(as.integer(format(min(projectData$Date), "%Y")), as.integer(format(min(projectData$Date), "%m")))
+
+par(mfrow = c(2, 3), mar = c(4.5, 4.5, 4, 1))
+for (lbl in names(glsFits)) {
+  fit <- glsFits[[lbl]]
+  r <- rep(NA_real_, nrow(projectData))
+  r[fit$data$tIndex] <- as.numeric(residuals(fit$gls, type = "normalized"))
+  acf(ts(r, start = startYM, frequency = 12), lag.max = 36, na.action = na.pass, ylim = c(-1, 1), xlab = "Lag (years)", ylab = "ACF of GLS residuals", main = lbl, cex.main = 0.95)
+}
+par(mfrow = c(1, 1))
+```
+
+## Graph 1 Summary
+Here we have the evaluation summary for the relationship between sea surface temperature and time. Temperature shifts can be attributed almost entirely to seasonality (shocker), and show no evidence of long-term warming based on our data. That being said, there is still a slope over all time. While extremely slow, sst is rising.
+
+```{r}
+
+decade <- 365.25 * 10
+g1 <- fits[["Graph 1: SST ~ Time"]]
+data.frame(
+  model = c("No seasonality", "With month terms"), per_decade= round(c(coef(g1$m0)["Date"], coef(g1$m1)["Date"]) * decade, 3), lower95 = round(c(confint(g1$m0)["Date", 1], confint(g1$m1)["Date", 1]) * decade, 3), upper95 = round(c(confint(g1$m0)["Date", 2], confint(g1$m1)["Date", 2]) * decade, 3)
+)
+
+
+summary(g1$m1)
+```
+
+## ACF Plots of Model Residuals
+
+Autocorrelation plots for each relationship. They are labelled by whether they account for seasonality or not. The dashed lines indicate within which bounds the residuals would be independent.Lower absolute values indicate less consistent errors. Accounting for seasonality wipes out error rates, while non-accounting data swings wildly with the seasons.
+
+```{r, fig.width = 10, fig.height = 4.5}
+
+monthIndex <- as.integer(format(projectData$Date, "%Y")) * 12 + as.integer(format(projectData$Date, "%m"))
+stopifnot(all(diff(monthIndex) == 1))
+
+residFull <- function(model, data) {
+  r <- rep(NA_real_, nrow(data))
+  r[match(names(residuals(model)), rownames(data))] <- residuals(model)
+  ts(r, start = c(as.integer(format(min(data$Date), "%Y")), as.integer(format(min(data$Date), "%m"))),frequency = 12)
+}
+
+par(mfrow = c(1, 2), mar = c(4.5, 4.5, 4, 1))
+for (lbl in names(fits)) {
+  for (type in c("m0", "m1")) {
+    acf(residFull(fits[[lbl]][[type]], projectData),
+        lag.max = 36, na.action = na.pass, ylim = c(-1, 1),
+        xlab = "Years", ylab = "Residual ACF",
+        main = paste0(lbl, "\n", ifelse(type == "m0", "No seasonality", "With month terms")),
+        cex.main = 0.95)
+  }
+}
+par(mfrow = c(1, 1))
+```
+
+## CONCLUSIONS:
+
+From everything shown here, we can come to two types of conclusions with two conclusions each.
+
+## ICE AND TEMPERATURE
+
+All our data shows clear correlation between sst/st and sia/sic. This makes sense, ice comes from frozen water and water can only freeze if it's cold, which is indicated by the temperature. p-values are incredibly low indicating strong correlation and outstanding significance.
+
+## TEMPERATURE AND TIME
+
+Here's where things get kind of tricky. Sea surface temperature shows very little change and almost no collinearity with time, rising at a rate of about 0.04 degrees celsius per decade. That being said, the relationship is still visible, although noisy. Surface temperature is where we see real significance. Surface temperature has been rising at a rate of 0.33 degrees celsius per decade, showing a strong collinear positive relationship with time.
+
+## FINAL:
+
+We already knew that ice mass correlates with temperature, but some may argue that sea surface temperature is relatively stable. However, we are also blessed with the knowledge that actual surface temperature has been climbing at a relatively steep rate. We know that most of the temperature change in large bodies of water is absorbed, which explains the discrepancy in temperature climb rates, but we also know that surface temperature still does influence sst. We can conclude that sea-ice mass, which is negatively correlated with temperature, will fall in the region as temperatures continues to rise year-over-year as temperatures are positively correlated with time.

@@ -80,7 +80,8 @@ All graphs, data cleaning to make those graphs, and data analysis was done in
 each author's own .RMD file, and so by clicking on and running the .RMD file of 
 a specific author (each one starting with either JackD, SS, or WC), one can see 
 how the graphs were made and how they appear in the total report. Writing was done
-almost exclusively in the Final Report RMD file when compiling the analysis. 
+almost exclusively in the Final Report RMD file OR on separate Google Docs before
+being compiled into the final report and edited for clarity of discussion.
 
 IMPORTANT: If at any point the code in an .RMD throws errors, it may be because
 of global variables interfering between .RMD files. Please close all other 

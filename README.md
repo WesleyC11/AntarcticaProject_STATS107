@@ -1,15 +1,19 @@
-################################################################################
+
+
 # Antarctica Project - STATS107
-################################################################################
+
+
 
 
 This is the Repository we will use for the Quarter Project for Stats 107, for 
 Wesley, Jack, Selina, Dr. Sanchez Gomez, and Nathalie!
 
 
-################################################################################
+
+
 **The Most Essential Files Of This Repository Are:**
-################################################################################
+
+
 
 
 1. 00_requirements.R file, which was used to install and library the packages 
@@ -34,15 +38,19 @@ with writing.
 and were used in every part of the author's RMD and Final Report RMD files:
 
 Monthly_Weather_Clean.csv
+
 SeaIceArea_Clean.csv
+
 SeaIceConc_Clean.csv
 
 Link to the data sources websites can be found in FinalReport.Rmd.
 
 
-################################################################################
+
+
 **Extra Files**
-################################################################################
+
+
 
 
 1. The images folder contains some of the maps and other images that were used 
@@ -64,9 +72,11 @@ GitHub Desktop when a change is made, advised by the TA. Also included are the
 GitHub.
 
 
-################################################################################
+
+
 **How To Use This Repository:**
-################################################################################
+
+
 
 
 All graphs, data cleaning to make those graphs, and data analysis was done in 

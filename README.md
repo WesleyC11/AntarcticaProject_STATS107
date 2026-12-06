@@ -87,14 +87,17 @@ IMPORTANT: If at any point the code in an .RMD throws errors, it may be because
 of global variables interfering between .RMD files. Please close all other 
 .RMDs, then select Session > Restart R, and then reload all chunks (ctrl+alt+r).
 
-To generate Figures 3, 4, 5, 10, 15, 16 from the Final Report, go to 
+To generate Figures 3, 4, 5, 10, 15, 16 from the Final Report (All Air Temp
+Analysis), go to 
 WC_DataDescrp_WAP&TempPlots.Rmd and see the comments/code. 
 
-To generate Figures 6, 11, 12, 18 from the Final Report, go to 
+To generate Figures 6, 11, 12, 18 from the Final Report (All Location
+Analysis), go to 
 SS_SeaIceConcentration_Visualization.Rmd and see the comments/code OR 
 SS_SeaIceCon_StatisticalAnalysis.Rmd
 
-To generate Figures 7, 8, 9, 13, 14, 17 from the Final Report, go to 
+To generate Figures 7, 8, 9, 13, 14, 17 from the Final Report(All Sea Temp
+Analysis), go to 
 JackD_Temp.Area.Conc.Time_ComparisonVisualisation.Rmd and see the comments/code. 
 
 *Figures 15 through 18 are diagnostic tests ran on our linear models and data. These are mostly focused on residual rates.*

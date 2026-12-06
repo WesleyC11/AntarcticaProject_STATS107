@@ -96,7 +96,7 @@ Analysis), go to
 SS_SeaIceConcentration_Visualization.Rmd and see the comments/code OR 
 SS_SeaIceCon_StatisticalAnalysis.Rmd
 
-To generate Figures 7, 8, 9, 13, 14, 17 from the Final Report(All Sea Temp
+To generate Figures 7, 8, 9, 13, 14, 17 from the Final Report (All Sea Temp
 Analysis), go to 
 JackD_Temp.Area.Conc.Time_ComparisonVisualisation.Rmd and see the comments/code. 
 
